@@ -1,0 +1,543 @@
+ASSIGNMENT OPERATORS:
+
+module top;
+
+  int a = 10;
+  int b = 5;
+
+  initial begin
+
+    a += b;
+    $display("a = %0d", a);
+
+    a -= b;
+    $display("a = %0d", a);
+
+    a /= b;
+    $display("a = %0d", a);
+
+    a %= b;
+    $display("a = %0d", a);
+
+    a *= b;
+    $display("a = %0d", a);
+
+    a ^= b;
+    $display("a = %0d", a);
+
+    a &= b;
+    $display("a = %0d", a);
+
+    a |= b;
+    $display("a = %0d", a);
+
+  end
+
+endmodule
+
+output:
+# KERNEL: ASDB file was created in location /home/runner/dataset.asdb
+# KERNEL: a = 15
+# KERNEL: a = 10
+# KERNEL: a = 2
+# KERNEL: a = 2
+# KERNEL: a = 10
+# KERNEL: a = 15
+# KERNEL: a = 5
+# KERNEL: a = 5
+# KERNEL: Simulation has finished. There are no more test vectors to simulate.
+# VSIM: Simulation has finished.
+Done 
+
+
+INCREMENT AND DECREMENT OPERATORS:
+
+they are two types 
+INCREMENT:
+1) post increment
+2) pre increment
+
+DECREMENT:
+1) post decrement
+2) pre decrement
+
+example program:
+
+module top;
+  
+  int a = 10;
+  
+  int b;
+  
+  initial
+    begin
+      
+      b = ++a; 
+      
+      $display( " %0d " , b);
+      
+      b = a++;
+      
+      $display( " %0d " , b);
+      
+      b = --a;
+      
+      $display( " %0d " , b);
+      
+      b = a--;
+      
+      $display( " %0d " , b);
+      
+      
+    end
+endmodule
+      
+      
+      
+output:
+# KERNEL: SLP simulation initialization done - time: 0.0 [s].
+# KERNEL: Kernel process initialization done.
+# Allocation: Simulator allocated 4537 kB (elbread=427 elab2=4103 kernel=6 sdf=0)
+# KERNEL: ASDB file was created in location /home/runner/dataset.asdb
+# KERNEL:  11 
+# KERNEL:  11 
+# KERNEL:  11 
+# KERNEL:  11 
+# KERNEL: Simulation has finished. There are no more test vectors to simulate.
+# VSIM: Simulation has finished.
+
+SET MEMBERSHIP OPERATOR:   The set membership operator (inside) is a SystemVerilog-specific operator used to check whether an expression belongs to a specified set of values, ranges, or patterns.
+
+
+
+
+module top;
+  
+  int a;
+  int arr[3:0], b, c;
+  
+  initial
+    begin
+      
+      a = 90;
+      
+      arr[0] = 10;
+      arr[1] = 90;
+      arr[2] = 150;
+      arr[3] = 22;
+      
+      b = 11;
+      c = 12;
+      
+      if (a inside {arr[0], arr[1], arr[2], arr[3], b, c})
+        $display("Value is matched");
+      else
+        $display("Value is not matched");
+      
+    end
+endmodule
+
+output:
+
+# KERNEL: SLP simulation initialization done - time: 0.0 [s].
+# KERNEL: Kernel process initialization done.
+# Allocation: Simulator allocated 4537 kB (elbread=427 elab2=4104 kernel=6 sdf=0)
+# KERNEL: ASDB file was created in location /home/runner/dataset.asdb
+# KERNEL: Value is matched
+# KERNEL: Simulation has finished. There are no more test vectors to simulate.
+# VSIM: Simulation has finished.
+Done
+
+
+WILDCARD EQUALITY AND IN EQUALITY:
+
+The wildcard equality (==?) and wildcard inequality (!=?) operators are SystemVerilog operators used for pattern matching. They treat X and Z bits in the right-hand side operand as don't-care bits. ==? returns true if the left-hand side matches the pattern, while !=? returns true if it does not match. These operators are widely used in verification and opcode decoding.
+
+--> "Wildcard operators perform the comparison by ignoring the wildcard (X and Z) bits in the RHS and comparing only the remaining bits."
+
+EXAMPLE PROGRAM:
+
+WILDCARD EQUALITY:
+
+module top;
+  
+  logic [3:0]x = 4'b1111;
+  logic [3:0]y = 4'b11xz;
+  
+  
+  initial
+    begin
+      
+      if(x ==? y)
+        $display(" matched ");
+      else
+        $display(" not matched ");
+      
+      
+    end
+endmodule
+
+output:
+# KERNEL: Warning: Contact Aldec for available upgrade options - sales@aldec.com.
+# KERNEL: SLP simulation initialization done - time: 0.0 [s].
+# KERNEL: Kernel process initialization done.
+# Allocation: Simulator allocated 4536 kB (elbread=427 elab2=4103 kernel=6 sdf=0)
+# KERNEL: ASDB file was created in location /home/runner/dataset.asdb
+# KERNEL:  matched 
+# KERNEL: Simulation has finished. There are no more test vectors to simulate.
+# VSIM: Simulation has finished.
+
+WILDCARD INEQUALITY:
+
+even though it there is single difference in bits it return the result i.e not matched...
+
+PROGRAM:
+
+module top;
+  
+  logic [3:0]x = 4'b1111;
+  logic [3:0]y = 4'b01xz;
+  
+  
+  initial
+    begin
+      
+      if(x ==? y)
+        $display(" matched ");
+      else
+        $display(" not matched ");
+      
+      
+    end
+endmodule
+
+output:
+# KERNEL: Warning: You are using the Riviera-PRO EDU Edition. The performance of simulation is reduced.
+# KERNEL: Warning: Contact Aldec for available upgrade options - sales@aldec.com.
+# KERNEL: SLP simulation initialization done - time: 0.0 [s].
+# KERNEL: Kernel process initialization done.
+# Allocation: Simulator allocated 4536 kB (elbread=427 elab2=4103 kernel=6 sdf=0)
+# KERNEL: ASDB file was created in location /home/runner/dataset.asdb
+# KERNEL:  not matched 
+# KERNEL: Simulation has finished. There are no more test vectors to simulate.
+# VSIM: Simulation has finished.
+
+APPLICATIONS OF THE WILD CARD OPERATORS:
+
+1. Opcode/Instruction Decoding
+
+Suppose a CPU instruction is 8 bits, and only the upper 4 bits determine the instruction type.
+
+logic [7:0] instr = 8'b10110010;
+
+if (instr ==? 8'b1011xxxx)
+    $display("LOAD Instruction");
+
+Here:
+
+1011 → must match
+xxxx → don't care
+
+This matches all instructions whose upper 4 bits are 1011.
+
+In many processors, only the opcode bits determine the instruction type, while the remaining bits represent operands or addresses. The wildcard equality operator allows us to compare only the opcode bits and ignore the operand bits, making instruction decoding simpler and more readable.
+
+
+PROTOCOL VERIFICATION:
+
+Why are wildcard operators used in Protocol Verification?
+
+Communication protocols such as:
+
+AXI
+APB
+AHB
+PCIe
+Ethernet
+I2C
+SPI
+
+define packet or transaction formats.
+
+A packet is made up of several fields.
+
+For example, an 8-bit packet may look like this:
+
++------+------+------+------+
+|7 6 5 |4 3 2 1 0|
++------+------+------+------+
+| Type | Reserved |
++------+------+------+------+
+
+Suppose:
+
+Bits [7:5] → Packet Type
+Bits [4:0] → Reserved or future use
+
+
+
+Example
+
+Suppose the protocol specification says:
+
+Packet Type
+
+110 → Control Packet
+
+101 → Data Packet
+
+100 → Error Packet
+
+The reserved bits can contain anything.
+
+Incoming Packet
+
+Suppose the receiver gets
+
+11010101
+
+Break it into fields
+
+110 10101
+│   │
+│   └── Reserved bits
+│
+└──── Packet Type
+
+The protocol says:
+
+If Packet Type is 110, it is a Control Packet.
+
+Notice that
+
+10101
+
+doesn't matter for identifying the packet.
+
+Without Wildcard Operator
+
+You would have to write
+
+if(packet_type[7:5] == 3'b110)
+    $display("Control Packet");
+
+or
+
+if(packet_type == 8'b11000000 ||
+   packet_type == 8'b11000001 ||
+   packet_type == 8'b11000010 ||
+   ...
+   packet_type == 8'b11011111)
+
+There are
+
+2^5 = 32
+
+possible combinations.
+
+Writing all of them is impossible.
+
+With Wildcard Operator
+
+Simply write
+
+if(packet_type ==? 8'b110xxxxx)
+    $display("Control Packet");
+
+The simulator compares
+
+Packet
+
+11010101
+
+Pattern
+
+110xxxxx
+
+
+OPERATOR OVERLOADING: operator overloading is a operator in sv . it behaves based on the datatype that we are using 
+
+ex: float p,q,r;
+p = q + r     ----> it performs the float addition..
+
+ex: int p,q,r;
+p = q + r     ---> it performs the normal integer addition..
+
+operator overloading is not supported by the sv. in order to perform the operator overloading we are implementing functions.
+
+EXAMPLE PROGRAM:
+
+module tb;
+  
+  typedef struct{int x; int y;} vlsi;
+
+  
+  function vlsi sub(vlsi a , vlsi b);
+    
+    vlsi temp;
+    
+    temp.x = a.x - b.x;
+    
+    temp.y = a.y - b.y;
+    
+    
+    return temp;
+    
+  endfunction
+  
+  
+  vlsi p,q,r;
+  
+  initial
+    
+    begin
+      
+      q.x  = 10;
+      q.y  = 7;
+      
+      r.x = 9;
+      r.y = 3;
+      
+      
+      p = sub(q,r);
+      
+      $display("p = %0d " , p.x);
+      $display("p = %0d ", p.y);
+      
+    end
+endmodule
+
+output:
+
+Loading snapshot worklib.tb:sv .................... Done
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+p = 1 
+p = 4 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+TOOL:	xrun	25.03-s001: Exiting on Jul 21, 2026 at 01:11:58 EDT  (total: 00:00:01)
+
+
+STREAMING OPERATOR:
+
+"A streaming operator in SystemVerilog is used to copy (stream) data from one container to another. It can also pack, unpack, or reorder data. It is not a shift operation. The slice size (such as 4 or 8) specifies how many bits are transferred at a time, and the direction (<< or >>) specifies whether streaming starts from the leftmost or rightmost chunk of the source data."
+
+
+LEFT STREAMING:
+
+module tb;
+
+  // Queue: each element is 4 bits (1 nibble)
+  bit [3:0] data_queue[$];
+
+  // Ethernet-like fields
+  bit [7:0]  preamble = 8'hAA;   // 1010_1010
+  bit [7:0]  sfd      = 8'hD5;   // 1101_0101
+  bit [15:0] da       = 16'h1234;
+  bit [15:0] sa       = 16'h5678;
+
+  initial begin
+
+    // Left Streaming (4 bits at a time)
+    data_queue = {<<4{preamble, sfd, da, sa}};
+
+    // Display Queue Contents
+    $display("Queue Size = %0d", data_queue.size());
+
+    foreach(data_queue[i])
+      $display("queue[%0d] = %h", i, data_queue[i]);
+
+  end
+
+endmodule
+
+output:
+
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+Queue Size = 12
+queue[0] = 8
+queue[1] = 7
+queue[2] = 6
+queue[3] = 5
+queue[4] = 4
+queue[5] = 3
+queue[6] = 2
+queue[7] = 1
+queue[8] = 5
+queue[9] = d
+queue[10] = a
+queue[11] = a
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+
+RIGHT STREAMING:
+
+module tb;
+
+  // Queue: each element is 4 bits (1 nibble)
+  bit [3:0] data_queue[$];
+
+  // Ethernet-like fields
+  bit [7:0]  preamble = 8'hAA;   // 1010_1010
+  bit [7:0]  sfd      = 8'hD5;   // 1101_0101
+  bit [15:0] da       = 16'h1234;
+  bit [15:0] sa       = 16'h5678;
+
+  initial begin
+
+    // Left Streaming (4 bits at a time)
+    data_queue = {>>4{preamble, sfd, da, sa}};
+
+    // Display Queue Contents
+    $display("Queue Size = %0d", data_queue.size());
+
+    foreach(data_queue[i])
+      $display("queue[%0d] = %h", i, data_queue[i]);
+
+  end
+
+endmodule
+
+
+OUTPUT:
+
+xcelium> run
+Queue Size = 12
+queue[0] = a
+queue[1] = a
+queue[2] = d
+queue[3] = 5
+queue[4] = 1
+queue[5] = 2
+queue[6] = 3
+queue[7] = 4
+queue[8] = 5
+queue[9] = 6
+queue[10] = 7
+queue[11] = 8
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+TOOL:	xrun	25.03-s001: Exiting on Jul 21, 2026 at 01:47:11 EDT  (total: 00:00:02)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
