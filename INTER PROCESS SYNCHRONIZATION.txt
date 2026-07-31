@@ -154,6 +154,93 @@ output:
 # KERNEL: Time: 90 ns,  Iteration: 0,  Instance: /tb,  Process: @INITIAL#14_1@.
 # KERNEL: stopped at time: 90 ns
 
+
+
+FINISHED:
+
+A process enters the Finished state after it has successfully executed all the statements in its block. No statements are left to execute, so the process terminates normally.
+
+PRACTICAL EXAMPLE:
+
+module tb;
+
+
+initial begin
+  $display("Start");
+
+  #10;
+
+  $display("End");
+
+end
+  
+endmodule
+
+
+output:
+
+# KERNEL: Kernel process initialization done.
+# Allocation: Simulator allocated 4536 kB (elbread=427 elab2=4103 kernel=6 sdf=0)
+# KERNEL: ASDB file was created in location /home/runner/dataset.asdb
+# KERNEL: Start
+# KERNEL: End
+# KERNEL: Simulation has finished. There are no more test vectors to simulate.
+# VSIM: Simulation has finished.
+
+
+KILLED:
+
+A process enters the Killed state when another process explicitly calls kill() on it. The process is terminated immediately, and it does not execute any of its remaining statements. Once a process is killed, it cannot be resumed or restarted.
+
+
+PRACTICAL EXAMPLE:  even though if you resume after killing the particular process . it is not remains..
+
+module tb;
+
+  process p;
+
+  initial begin
+
+    p = process::self();
+
+    forever begin
+      #5;
+      $display("[%0t] Process-1 Running", $time);
+    end
+
+  end
+
+  initial begin
+
+    #20;
+
+    p.kill();
+
+    $display("[%0t] Process-2 Killed Process-1", $time);
+
+    p.resume()3;
+
+    $finish;
+
+  end
+
+endmodule
+
+
+output:
+
+ KERNEL: Kernel process initialization done.
+# Allocation: Simulator allocated 4576 kB (elbread=455 elab2=4113 kernel=7 sdf=0)
+# KERNEL: ASDB file was created in location /home/runner/dataset.asdb
+# KERNEL: [5] Process-1 Running
+# KERNEL: [10] Process-1 Running
+# KERNEL: [15] Process-1 Running
+# KERNEL: [20] Process-2 Killed Process-1
+# RUNTIME: Info: RUNTIME_0068 testbench.sv (26): $finish called.
+# KERNEL: Time: 20 ns,  Iteration: 0,  Instance: /tb,  Process: @INITIAL#16_1@.
+# KERNEL: stopped at time: 20 ns
+
+
 INTER PROCESS SYNCHRONIZATION MECHANISMS:
 
 --> EVENTS
