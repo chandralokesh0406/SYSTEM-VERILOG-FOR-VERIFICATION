@@ -1,0 +1,320 @@
+PASS BY REFERENCE:
+
+“Passing a reference into a function argument means that the function argument and the original variable access the same underlying variable. No independent copy is created, so any modification made through the function argument affects the original variable.”
+
+
+PRACTICAL EXAMPLE CODE:
+
+module tb;
+
+    int x = 10;
+
+    function automatic int change(ref int a);
+
+        $display("Before changing a: a = %0d, x = %0d",
+                 a, x);
+
+        a = 100;
+
+        $display("After changing a: a = %0d, x = %0d",
+                 a, x);
+
+        return a;
+
+    endfunction
+
+    initial begin
+
+        $display("Before function call: x = %0d", x);
+
+        change(x);
+
+        $display("After function call: x = %0d", x);
+
+    end
+
+endmodule
+
+output:
+
+# Allocation: Simulator allocated 4538 kB (elbread=427 elab2=4105 kernel=6 sdf=0)
+# KERNEL: ASDB file was created in location /home/runner/dataset.asdb
+# KERNEL: Before function call: x = 10
+# KERNEL: Before changing a: a = 10, x = 10
+# KERNEL: After changing a: a = 100, x = 100
+# KERNEL: After function call: x = 100
+# KERNEL: Simulation has finished. There are no more test vectors to simulate.
+# VSIM: Simulation has finished.
+
+
+
+🔄 Pass by Reference — Flow
+
+Suppose:
+
+int x = 10;
+
+function void change(ref int a);
+    a = 100;
+endfunction
+
+change(x);
+Step 1 — Original variable
+x = 10
+       x
+       ↓
+   ┌────────┐
+   │   10   │
+   └────────┘
+Step 2 — Function is called
+change(x);
+
+A reference to x is passed to a.
+
+             SAME VARIABLE
+            ┌─────────────┐
+       x ──>│     10      │<── a
+            └─────────────┘
+Step 3 — Function modifies a
+a = 100;
+
+Since a accesses the same original variable:
+
+             SAME VARIABLE
+            ┌─────────────┐
+       x ──>│    100      │<── a
+            └─────────────┘
+Step 4 — Final result
+x = 100
+a = 100
+
+WHY AUTOMATIC:
+automatic causes each function call to have its own storage for its local variables and arguments.
+
+
+PRACTICAL EXAMPLE CODE: --> "When a function is called multiple times, each function call gets its own storage for automatic local variables and arguments."
+
+
+module tb;
+
+  function automatic void test(ref int x);
+
+    int temp;
+
+    temp = x * 10;
+    x = temp;
+
+    $display("Inside function: x = %0d, temp = %0d", x, temp);
+
+  endfunction
+
+  initial begin
+
+    int a = 10;
+    int b = 20;
+
+    test(a);
+    test(b);
+
+    $display("Outside function: a = %0d", a);
+    $display("Outside function: b = %0d", b);
+
+  end
+
+endmodule
+
+output:
+
+# KERNEL: Kernel process initialization done.
+# Allocation: Simulator allocated 4538 kB (elbread=427 elab2=4105 kernel=6 sdf=0)
+# KERNEL: ASDB file was created in location /home/runner/dataset.asdb
+# KERNEL: Inside function: x = 100, temp = 100
+# KERNEL: Inside function: x = 200, temp = 200
+# KERNEL: Outside function: a = 100
+# KERNEL: Outside function: b = 200
+# KERNEL: Simulation has finished. There are no more test vectors to simulate.
+# VSIM: Simulation has finished.
+
+
+
+DISADVANTAGES FOR THE PASS BY REFERENCE:
+
+--> Original variable getting modified:
+
+// original variable is modified
+
+module tb;
+  
+  int data;
+  
+  function automatic int change_A(ref int a);
+    
+    $display("time = %0t , a = %0d , data = %0d " , $time , a , data);
+    
+    a = data + 10;
+    
+    $display("tiem = %0t , a = %0d , data = %0d ", $time , a , data);
+    
+    return a;
+  endfunction
+  
+  
+  initial
+    begin
+      
+      data = 100;
+      
+      change_A(data);
+      
+    end
+endmodule
+      
+
+output:
+# KERNEL: Kernel process initialization done.
+# Allocation: Simulator allocated 4538 kB (elbread=427 elab2=4105 kernel=6 sdf=0)
+# KERNEL: ASDB file was created in location /home/runner/dataset.asdb
+# KERNEL: time = 0 , a = 100 , data = 100 
+# KERNEL: tiem = 0 , a = 110 , data = 110 
+# KERNEL: Simulation has finished. There are no more test vectors to simulate.
+
+2)  If different functions using the same variable then it is hard to find out where the original variable gets modified so harder to debug.
+
+EXAMPLE:
+
+
+
+module tb;
+  
+  int data;
+  
+  function automatic int change_A(ref int a);
+    
+    $display("time = %0t , a = %0d , data = %0d " , $time , a , data);
+    
+    a = data + 20;
+    
+    $display("time = %0t , a = %0d  , data = %0d " , $time , a , data);
+    
+    return a;
+    
+  endfunction
+  
+  
+  function automatic int change_B(ref int b);
+    
+    $display("time = %0t , b = %0d , data = %0d " , $time , b , data);
+    
+    b = data * 10;
+    
+    $display("time = %0t , b = %0d , data = %0d " , $time , b , data);
+    
+    return b;
+    
+  endfunction
+  
+  
+  function automatic int change_C(ref int c);
+    
+    $display("time = %0t , c = %0d , data = %0d " , $time , c , data);
+    
+    c = data - 10;
+    
+    $display("time = %0t , c = %0d , data = %0d " , $time , c , data);
+    
+    return c;
+    
+  endfunction
+  
+  
+  initial
+    begin
+      
+      data = 40;
+      
+      change_A(data);
+      change_B(data);
+      change_C(data);
+      
+    end
+endmodule
+
+OUTPUT:
+
+# Allocation: Simulator allocated 4542 kB (elbread=427 elab2=4109 kernel=6 sdf=0)
+# KERNEL: ASDB file was created in location /home/runner/dataset.asdb
+# KERNEL: time = 0 , a = 40 , data = 40 
+# KERNEL: time = 0 , a = 60  , data = 60 
+# KERNEL: time = 0 , b = 60 , data = 60 
+# KERNEL: time = 0 , b = 600 , data = 600 
+# KERNEL: time = 0 , c = 600 , data = 600 
+# KERNEL: time = 0 , c = 590 , data = 590 
+# KERNEL: Simulation has finished. There are no more test vectors to simulate.
+# VSIM: Simulation has finished.
+
+In the above example you are expect data original variable is 40 but at the end you got 590 as original variable it harder to debug all the functions where it gets modified...
+
+3)race around condition
+
+--> in the below example it causes a race  condition why because there are two function calls in the fork . so fork execute this two function calls concurrently so we don't know which function accesss a original variable firstly so like this it causes race condition
+
+module tb;
+  
+  int data;
+  
+  function automatic int change_A(ref int a);
+    
+    $display("time = %0t , a = %0d , data = %0d " , $time , a , data);
+    
+    a = data + 10;
+    
+     $display("time = %0t , a = %0d , data = %0d " , $time , a , data);
+    
+    return a;
+    
+  endfunction
+  
+  
+  function automatic int change_B(ref int b);
+    
+    $display("time = %0t , b = %0d , data = %0d " , $time , b , data);
+    
+    b = data * 20;
+    
+    $display("time = %0t , b = %0d , data = %0d " , $time , b , data);
+    
+    return b;
+    
+  endfunction
+  
+  
+  initial
+    begin
+      
+      data = 40;
+      
+      fork
+        
+        change_A(data);
+        
+        change_B(data);
+        
+      join
+      
+    end
+endmodule
+
+output:
+
+# Allocation: Simulator allocated 4542 kB (elbread=427 elab2=4109 kernel=6 sdf=0)
+# KERNEL: ASDB file was created in location /home/runner/dataset.asdb
+# KERNEL: time = 0 , a = 40 , data = 40 
+# KERNEL: time = 0 , a = 50 , data = 50 
+# KERNEL: time = 0 , b = 50 , data = 50 
+# KERNEL: time = 0 , b = 1000 , data = 1000 
+# KERNEL: Simulation has finished. There are no more test vectors to simulate.
+# VSIM: Simulation has finished.
+             
+      
+      
+      
