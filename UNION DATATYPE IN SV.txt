@@ -4,6 +4,8 @@ UNION DATA TYPE:
 UNION IS USERDEFINED DATATYPE which is same as structure collection of elements of different datamemebers but all the datamembers shares the same memeory location . unlike structure datamembers shares different memory locations..
 --> by default system Verilog unions are unpacked..
 
+--> Each union variable has its own storage, but all members within that union variable share the same storage.
+
 They are two types of unions 
 
 1) packed union 
