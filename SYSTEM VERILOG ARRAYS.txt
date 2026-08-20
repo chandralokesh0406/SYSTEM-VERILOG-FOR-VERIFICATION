@@ -32,8 +32,19 @@ A **packed array** stores all bits **contiguously** in a single block of memory.
 
 * The packed dimension is written **before** the variable name.
 * Bits are stored in **one contiguous memory block**.
-* Only **packed data types** can be used.
 * **Integer atom types** (`byte`, `shortint`, `int`, `longint`, etc.) already have a predefined packed width, so additional packed dimensions are generally not specified.
+**You cannot add a packed range to a predefined integral type that already has a fixed packed width, such as int.
+
+logic [7:0] data;     // ✅ packed range
+bit   [15:0] value;   // ✅ packed range
+
+int data;             // 32-bit
+int data [7:0];       // ✅ unpacked array of 8 ints
+int [7:0] data;       // ❌ doesn't mean "8-bit int"
+
+so the point we can declare the packed range with packed vector types like logic or bit . but we cannot declare the packed range with packed data types like int , short int , long int ,byte right beacuse they have predefined bit width
+
+
 
 ### Syntax
 
