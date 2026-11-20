@@ -1,0 +1,1513 @@
+RANDOMIZATION CONCEPT:
+
+BASIC RANDOMIZATION:
+class packet;
+  
+  rand bit [7:0]a;
+  
+endclass
+
+
+
+module tb;
+  
+  packet pkt;
+  
+  initial
+    begin
+      
+      pkt = new();
+      
+      for(int i=0; i<8; i++) begin
+        
+        pkt.randomize();
+        
+        $display("generated random value = %0d " , pkt.a);
+        
+      end
+    end
+endmodule
+
+output:
+generated random value = 80 
+generated random value = 232 
+generated random value = 245 
+generated random value = 199 
+generated random value = 28 
+generated random value = 127 
+generated random value = 122 
+generated random value = 94 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+CONCEPT OF RANDC:
+
+class packet;
+  
+  randc bit [1:0]a;
+  
+endclass
+
+
+
+module tb;
+  
+  packet pkt;
+  
+  initial
+    begin
+      
+      pkt = new();
+      
+      for(int i=0; i<8; i++) begin
+        
+        pkt.randomize();
+        
+        $display("generated random value = %0d " , pkt.a);
+        
+      end
+    end
+endmodule
+
+output:
+xcelium> run
+generated random value = 3 
+generated random value = 2 
+generated random value = 1 
+generated random value = 0 
+generated random value = 3 
+generated random value = 1 
+generated random value = 2 
+generated random value = 0 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+TOOL:	xrun	25.03-s001: Exiting on Oct 14, 2026 at 02:16:19 EDT  (total: 00:00:01)
+Done
+
+CONCEPT OF CLASS LEVEL CONSTRAINT:
+
+class packet;
+  
+  randc bit [3:0]mode;
+  
+  constraint c_mode{
+    mode >= 3;
+    mode <= 10;
+  }
+  
+  
+endclass
+
+
+
+module tb;
+  
+  packet pck;
+  
+  initial
+    begin
+      
+      pck = new();
+      
+      repeat(16) begin
+      
+      if(pck.randomize())
+        $display("randomization sucessfull = %0d " , pck.mode);
+      else
+        $display("randomization failed");
+      end
+      
+    end
+endmodule
+
+output:
+xcelium> run
+randomization sucessfull = 6 
+randomization sucessfull = 3 
+randomization sucessfull = 4 
+randomization sucessfull = 10 
+randomization sucessfull = 9 
+randomization sucessfull = 8 
+randomization sucessfull = 5 
+randomization sucessfull = 7 
+randomization sucessfull = 6 
+randomization sucessfull = 3 
+randomization sucessfull = 10 
+randomization sucessfull = 4 
+randomization sucessfull = 8 
+randomization sucessfull = 5 
+randomization sucessfull = 7 
+randomization sucessfull = 9 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+TOOL:	xrun	25.03-s001: Exiting o
+
+Randomize ordinary variables using std::randomize()::
+
+module tb;
+  
+  int addr;
+  int data;
+  
+  
+  initial
+    begin
+      
+      
+      repeat(10) begin
+      if(std::randomize(addr,data) with { addr inside {[0:255]}; data inside {[0:99]}; })
+        $display("addr = %0d , data = %0d " , addr , data);
+      else
+        $display("randomization failed ");
+      end
+      
+    end
+endmodule
+         
+         
+output:
+xcelium> run
+addr = 150 , data = 80 
+addr = 212 , data = 40 
+addr = 35 , data = 32 
+addr = 245 , data = 3 
+addr = 55 , data = 13 
+addr = 188 , data = 55 
+addr = 57 , data = 62 
+addr = 193 , data = 28 
+addr = 71 , data = 52 
+addr = 146 , data = 41 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+Inline constraints:
+
+class packet;
+  
+  rand bit [3:0]a;
+  
+  constraint c_mode {
+    a inside {[0:7]};
+    
+  }
+  
+endclass
+
+
+
+module tb;
+  
+  packet pck;
+  
+  initial
+    begin
+      
+      pck = new();
+      
+      if(pck.randomize())
+        $display("normal mode generated value = %0d " , pck.a);
+      
+      if( pck.randomize() with { a == 5; })
+        $display("inline constrained generated value = %0d " , pck.a);
+      else
+        $display("randomization is failed " );
+      
+    end
+endmodule
+
+---> 
+For every single randomize() call, all applicable constraints must be satisfied simultaneously. If no value can satisfy all of them, that randomization call fails.
+
+output:
+Loading snapshot worklib.tb:sv .................... Done
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+normal mode generated value = 7 
+inline constrained generated value = 5 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+TOOL:	xrun	25.03-s001: Exiting on Oct 14, 2026 at 02:54:46 EDT  (total: 00:00:01)
+
+
+Multiple constraints and inside:
+
+
+class packet;
+  rand bit [1:0] a;
+
+  constraint c_mode {
+    a < 3;
+  }
+endclass
+
+module tb;
+  packet pck;
+  bit status;
+
+  initial begin
+    pck = new();
+
+    repeat (3) begin
+      status = pck.randomize();
+      $display("Randomization status = %0d", status);
+    end
+
+    status = pck.randomize() with { a == 3; };
+    $display("Randomization status = %0d", status);
+  end
+endmodule
+
+output:
+Loading snapshot worklib.tb:sv .................... Done
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+Randomization status = 1
+Randomization status = 1
+Randomization status = 1
+xmsim: *W,RNDOCS: These constraints and variables contribute to the set of conflicting constraints (view the extended help for this message using 'xmhelp xmsim RNDOCS' for guidelines on how debug the issue):
+
+In ./testbench.sv
+line  6:  ( a < 2'h3 )
+line 22:  ( a == 2'h3 )
+
+
+Variable  Type         Status        Current Value          Source                   
+-------------------------------------------------------------------------------------
+a         (bit [1:0])  RANDOM        <unassigned>           ./testbench.sv ; line 3
+
+
+    status = pck.randomize() with { a == 3; };
+                         |
+xmsim: *W,SVRNDF (./testbench.sv,22|25): The randomize method call failed. The unique id of the failed randomize call is 3.
+Observed simulation time : 0 FS + 0.
+Randomization status = 0
+xmsim: *W,RNQUIE: Simulation is complete
+
+  
+
+Multiple constraints and inside:
+
+class transaction;
+  
+  rand bit [7:0] addr;
+  
+  
+  constraint c_mode {
+    
+    addr inside {[10:100]};
+    
+  }
+  
+  constraint c_even {
+    
+    addr % 2 == 0;
+  }
+  
+  
+endclass
+
+
+module tb;
+  
+  transaction tx;
+  
+  initial
+    begin
+      tx = new();
+      
+      if(tx.randomize())
+        $display("randomization is sucessfull : value = %0d " , tx.addr);
+      else
+        $display("randomization is failed ");
+      
+    end
+endmodule
+    
+    
+output:
+Loading snapshot worklib.tb:sv .................... Done
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+randomization is sucessfull : value = 44 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+Mini verification transaction:
+
+class bus_transaction;
+  
+  rand bit op;
+  rand bit [7:0]data;
+  
+  constraint c_tx {
+    
+    if(op == 0)
+      data == 0;
+    else
+      
+      data inside {[1:255]};
+    
+    
+  }
+  
+endclass
+
+
+module tb;
+  
+  bus_transaction btx;
+  
+  initial
+    begin
+      
+      btx = new();
+      
+      repeat(8) begin
+      if(btx.randomize()) begin
+        if(btx.op == 0)
+          $display("read operation : op = %0d , data = %0d " , btx.op , btx.data);
+        else
+          $display("write operation : op = %0d , data = %0d " , btx.op , btx.data);
+      end
+      
+      else
+        begin
+          $display("randomization is failed " );
+          
+        end
+      end
+    end
+endmodule
+      
+output:
+xcelium> run
+read operation : op = 0 , data = 0 
+write operation : op = 1 , data = 239 
+write operation : op = 1 , data = 213 
+write operation : op = 1 , data = 1 
+read operation : op = 0 , data = 0 
+read operation : op = 0 , data = 0 
+read operation : op = 0 , data = 0 
+write operation : op = 1 , data = 255 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+TOOL:	xrun	25.03-s001: Exiting
+
+RAND:
+
+class packet;
+  rand bit [2:0]data;
+  
+endclass
+
+
+module tb;
+  
+  packet pck;
+  
+  initial
+    begin
+      
+      pck = new();
+      
+      repeat(8) begin
+      if(pck.randomize())
+        $display("generated data = %0d " , pck.data);
+      else
+        $display("randomization fails");
+      end
+    end
+endmodule
+      
+output:
+generated data = 0 
+generated data = 0 
+generated data = 5 
+generated data = 7 
+generated data = 4 
+generated data = 7 
+generated data = 2 
+generated data = 6 
+xmsim: *W,RNQUIE: Simulate
+
+RAND WITH CONSTRAINT:
+
+class packet;
+  rand bit [2:0]data;
+  
+  constraint c_mode{
+    data inside {[0:3]};
+  }
+  
+endclass
+
+
+module tb;
+  
+  packet pck;
+  
+  initial
+    begin
+      
+      pck = new();
+      
+      repeat(8) begin
+      if(pck.randomize())
+        $display("generated data = %0d " , pck.data);
+      else
+        $display("randomization fails");
+      end
+    end
+endmodule
+      
+output:
+generated data = 3 
+generated data = 3 
+generated data = 2 
+generated data = 0 
+generated data = 3 
+generated data = 0 
+generated data = 1 
+generated data = 1 
+
+
+RANDC:
+
+class packet;
+  randc bit [2:0]data;
+  
+endclass
+
+
+module tb;
+  
+  packet pck;
+  
+  initial
+    begin
+      
+      pck = new();
+      
+      repeat(8) begin
+      if(pck.randomize())
+        $display("generated data = %0d " , pck.data);
+      else
+        $display("randomization fails");
+      end
+    end
+endmodule
+      
+output:
+xcelium> run
+generated data = 3 
+generated data = 0 
+generated data = 1 
+generated data = 7 
+generated data = 6 
+generated data = 5 
+generated data = 2 
+generated data = 4 
+
+
+
+RANDC WITH CONSTRAINT:
+
+class packet;
+  randc bit [2:0]data;
+  
+  constraint c_mode{
+    data inside {[0:3]};
+  }
+  
+endclass
+
+
+module tb;
+  
+  packet pck;
+  
+  initial
+    begin
+      
+      pck = new();
+      
+      repeat(8) begin
+      if(pck.randomize())
+        $display("generated data = %0d " , pck.data);
+      else
+        $display("randomization fails");
+      end
+    end
+endmodule
+      
+output:
+generated data = 3 
+generated data = 2 
+generated data = 1 
+generated data = 0 
+generated data = 3 
+generated data = 1 
+generated data = 2 
+generated data = 0 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+PRE_RANDOMIZE AND POST_RANDOMIZE():
+
+class packet;
+  
+  rand bit [7:0] data;
+  
+  constraint c_data {
+    
+    data inside {[10:50]};
+  }
+  
+  
+  function void pre_randomize();
+    $display("before randomization");
+  endfunction
+  
+  
+  function void post_randomize();
+    $display("after randomization generated value : %0d ", data);
+  endfunction
+  
+  
+endclass
+
+
+module tb;
+  
+ packet pck;
+  
+  initial
+    begin
+      
+      pck = new();
+      
+      if(pck.randomize())
+        $display("randomization sucesss");
+      else
+        $display("randomization failed");
+      
+    end
+endmodule
+    
+output:
+Loading snapshot worklib.tb:sv .................... Done
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+before randomization
+after randomization generated value : 25 
+randomization sucesss
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+TOOL:	xrun	25.03-s001: Exiting on Oct 15, 2026 at 03:48:53 EDT  (total: 00:00:02)
+
+RANDOMIZATION IS FAILED WITH PRE_RANDOMIZATION AND POST_RANDOMIZATION:
+
+class packet;
+  
+  rand bit [1:0]data;
+  
+  constraint c_data {
+    
+    data < 3;
+  }
+  
+  function void pre_randomize();
+    $display("pre_randomize is called");
+  endfunction
+  
+  
+  function void post_randomize();
+    $display("post randomize is called");
+  endfunction
+  
+endclass
+
+
+module tb;
+  
+  packet pck;
+  
+  initial
+    begin
+      
+      pck = new();
+      
+      if(pck.randomize() with {data == 3;})
+        $display("randomization is sucess: %0d " , pck.data);
+      else
+        $display("randomization is failed: %0d " , pck.data);
+      
+    end
+endmodule
+
+output:
+Loading snapshot worklib.tb:sv .................... Done
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+pre_randomize is called
+xmsim: *W,RNDOCS: These constraints and variables contribute to the set of conflicting constraints (view the extended help for this message using 'xmhelp xmsim RNDOCS' for guidelines on how debug the issue):
+
+In ./testbench.sv
+line  7:  ( data < 2'h3 )
+line 31:  ( data == 2'h3 )
+
+
+Variable  Type         Status        Current Value          Source                   
+-------------------------------------------------------------------------------------
+data      (bit [1:0])  RANDOM        <unassigned>           ./testbench.sv ; line 3
+
+
+      if(pck.randomize() with {data == 3;})
+                     |
+xmsim: *W,SVRNDF (./testbench.sv,31|21): The randomize method call failed. The unique id of the failed randomize call is 0.
+Observed simulation time : 0 FS + 0.
+randomization is failed: 0 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+RAND_MODE:
+
+Disable randomization for one variable using rand_mode()
+
+
+class fruits;
+  
+  rand bit [3:0]var1;
+  rand bit [3:0]var2;
+  
+endclass
+
+
+
+module tb;
+  
+  fruits f;
+  
+  initial
+    begin
+      
+      f = new();
+      
+      f.var1 = 12;
+      f.var2 = 10;
+      
+      f.var1.rand_mode(0);
+      
+      if(f.randomize())
+        $display("randomization is sucess : %0d , %0d " , f.var1 , f.var2);
+      else
+        $display("randomization is failed : %0d , %0d " , f.var1 , f.var2);
+      
+    end
+endmodule
+
+output:
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+randomization is sucess : 12 , 0 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+ENABLING THE RANDOMIZATION AGAIN :
+
+class fruits;
+  
+  rand bit [3:0]var1;
+  rand bit [3:0]var2;
+  
+endclass
+
+
+
+module tb;
+  
+  fruits f;
+  
+  initial
+    begin
+      
+      f = new();
+      
+      f.var1 = 12;
+      f.var2 = 10;
+      
+      f.var1.rand_mode(0);
+      
+      if(f.randomize())
+        $display(" %0d , %0d " , f.var1 , f.var2);
+      
+      f.var1.rand_mode(1);
+      
+      if(f.randomize())
+        $display(" %0d , %0d " , f.var1 , f.var2);
+      
+    end
+endmodule
+      
+      
+output:
+Loading snapshot worklib.tb:sv .................... Done
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+ 12 , 0 
+ 8 , 3 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+HOW DO YOU CHECK THE CURRENT MODE OF THE VARIABLES THAT RANDOMIZATION IS ENABLED OR DISABLED:
+
+class fruits;
+  
+  rand bit [3:0]var1;
+  rand bit [3:0]var2;
+  
+endclass
+
+
+
+module tb;
+  
+  fruits f;
+  
+  initial
+    begin
+      
+      f = new();
+      
+      f.var1 = 12;
+      f.var2 = 10;
+      
+      f.var1.rand_mode(0);
+      
+      if(f.randomize())
+        $display(" %0d , %0d " , f.var1 , f.var2);
+      
+      if(f.var1.rand_mode())
+        $display("randomization is enabled");
+      else
+        $display("randomization is disabled");
+      
+    end
+endmodule
+      
+output:
+
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+ 12 , 0 
+randomization is disabled
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+Disable randomization for the entire object:
+
+class fruits;
+  
+  rand bit [3:0]var1;
+  rand bit [3:0]var2;
+  
+endclass
+
+
+
+module tb;
+  
+  fruits f;
+  
+  initial
+    begin
+      
+      f = new();
+      
+      f.var1 = 10;
+      f.var2 = 12;
+      
+      f.rand_mode(0);
+      
+      if(f.randomize())
+        $display(" %0d , %0d " , f.var1 , f.var2);
+      
+      
+    end
+endmodule
+
+output:
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+ 10 , 12 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+ENABLING THE RANDOMIZATION AGAIN FOR THE ENTIRE OBJECT WE CAN SIMPLY INSERT THE F.RAND_MODE(1):
+
+class fruits;
+  
+  rand bit [3:0]var1;
+  rand bit [3:0]var2;
+  
+endclass
+
+
+
+module tb;
+  
+  fruits f;
+  
+  initial
+    begin
+      
+      f = new();
+      
+      f.var1 = 10;
+      f.var2 = 12;
+      
+      f.rand_mode(0);
+      
+      if(f.randomize())
+        $display(" %0d , %0d " , f.var1 , f.var2);
+      
+      f.rand_mode(1);
+      if(f.randomize())
+        $display(" %0d , %0d " , f.var1 , f.var2);
+      
+      
+      
+    end
+endmodule
+
+output:
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+ 10 , 12 
+ 8 , 3 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+RANDCASE BASIC EXAMPLE:
+
+module tb;
+  
+  initial
+    begin
+      repeat(20) begin
+        randcase
+        5: $display("5");
+        3: $display("3");
+        1: $display("1");
+        endcase
+      end
+    end
+endmodule
+
+output:
+xcelium> run
+3
+3
+5
+5
+5
+5
+5
+3
+3
+3
+1
+5
+1
+1
+3
+3
+5
+5
+5
+5
+
+IF ANY ONE OF THE WEIGHT IS ZERO THAT BRANCH NEVER SELECTS:
+
+module tb;
+  
+  initial
+    begin
+      repeat(20) begin
+        randcase
+        5: $display("5");
+        3: $display("3");
+        0: $display("1");
+        endcase
+      end
+    end
+endmodule
+
+output:
+xcelium> run
+3
+5
+5
+5
+5
+5
+5
+3
+3
+3
+3
+3
+3
+3
+5
+5
+5
+3
+5
+5
+
+IF ALL THE WEIGHTS ARE ZERO IT THROUGH A RUN TIME ERROR :
+
+module tb;
+  
+  initial
+    begin
+      repeat(20) begin
+        randcase
+        0: $display("5");
+        0: $display("3");
+        0: $display("1");
+        endcase
+      end
+    end
+endmodule
+
+output:
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+
+xmsim: *W,RANDNOB: The sum of the weight expressions in the randcase statement is 0.
+No randcase branch was taken.
+            File: ./testbench.sv, line = 6, pos = 15
+           Scope: tb
+            Time: 0 FS + 0
+SIMPLE AXI TEST READ WRITE AND NO TRANSACTION USING RANDCASE:
+
+module tb;
+  
+  bit  [31:0]addr;
+  bit  [31:0]data;
+  
+  task automatic axi_read();
+    addr = 32'h1000;
+    $display("addr = %0h " , addr);
+  endtask
+  
+  
+  task automatic axi_write();
+    addr = 32'h1000;
+    data = $urandom;
+    $display("addr = %0h , data = %0d " , addr , data);
+  endtask
+  
+  task automatic no_transaction();
+    $display("no transaction");
+  endtask
+  
+  
+  initial
+    begin
+      
+      repeat(10) begin
+        randcase
+        5: axi_read();
+        3: axi_write();
+        2: no_transaction();
+        endcase
+      end
+      
+    end
+endmodule
+      
+output:
+
+xcelium> run
+addr = 1000 , data = 1343978088 
+addr = 1000 , data = 526934511 
+addr = 1000 , data = 2313336995 
+no transaction
+addr = 1000 , data = 2656220014 
+addr = 1000 
+addr = 1000 , data = 491089057 
+addr = 1000 
+addr = 1000 
+addr = 1000 
+xmsim: *W,RNQUIE: Simulation is complete.
+
+RANDOMIZATION OF THE ARRAYS:
+
+STATIC ARRAY:
+class packet;
+  
+  rand bit [3:0] a[7];
+  
+endclass
+
+
+module tb;
+  
+  packet p;
+  
+  initial
+    begin
+      
+      p = new();
+      
+      if(p.randomize())
+        $display("a = %0p " , p.a);
+      else
+        $display("rnadomization is failed");
+      
+    end
+endmodule
+
+OUTPUT:
+xcelium> run
+a = '{'h0, 'h8, 'h9, 'h3, 'hf, 'h7, 'hf} 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+--> Why there is no size constraint here because the size is already fixed i.e 7. so we need to randomize the values only..
+
+DYNAMIC ARRAY:
+
+size of the dynamic array is declared by the constraint and and values need to  randomized.
+
+class packet;
+  
+  rand bit [3:0] a[];
+  
+  constraint c_mode{
+    
+    a.size() > 5;
+    a.size() < 10;
+    
+  }
+  
+endclass
+
+
+module tb;
+  
+  packet p;
+  
+  initial
+    begin
+      
+      p = new();
+      
+      if(p.randomize()) begin
+        $display("size of the a = %0d " , p.a.size());
+        $display("generated values = %0p " , p.a);
+      end
+      else
+        $display("randomization is failed");
+      
+    end
+endmodule
+      
+output:
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+size of the a = 6 
+generated values = '{'h8, 'h9, 'h3, 'hf, 'h7, 'hf} 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+ADDING ANOTHER CONSTRAINT WITH FOREACH . FOREACH SETS EACH VALUE EQUATE TO ITS INDEX
+
+class packet;
+  
+  rand bit [3:0] a[];
+  
+  constraint c_mode{
+    
+    a.size() > 5;
+    a.size() < 10;
+    
+  }
+  
+  constraint c_mode1{
+    foreach (a[i])
+      a[i] == i;
+  }
+              
+endclass
+
+
+module tb;
+  
+  packet p;
+  
+  initial
+    begin
+      
+      p = new();
+      
+      if(p.randomize()) begin
+        $display("size of the a = %0d " , p.a.size());
+        $display("generated values = %0p " , p.a);
+      end
+      else
+        $display("randomization is failed");
+      
+    end
+endmodule
+      
+output:
+xmelab: *W,IGNFMT (./testbench.sv,31|41): Illegal width specifier in format ignored (%0p).
+Loading snapshot worklib.tb:sv .................... Done
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+size of the a = 6 
+generated values = '{'h0, 'h1, 'h2, 'h3, 'h4, 'h5} 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+--> FIRST CONSTRAINT IS SIZE AND SECOND CONSTRAINT SETS EACH VALUE EQUATES TO IT INDEX
+
+WHAT IF CONSTRAINT IS ABSENT IN THE DYNAMIC ARRAY? IT TAKES ANY LEGAL SIZE INLCUDING THE ZERO . SO IF YOU WANT THE PREDICATABLE LENGTH YOU NEED TO INCLUDE THE CONSTRAINT ..
+
+EXAMPLE:
+
+class packet;
+  
+  rand bit [3:0] a[];
+  
+  /*constraint c_mode{
+    
+    a.size() > 5;
+    a.size() < 10;
+    
+  }
+  
+  constraint c_mode1{
+    foreach (a[i])
+      a[i] == i;
+  }*/
+              
+endclass
+
+
+module tb;
+  
+  packet p;
+  
+  initial
+    begin
+      
+      p = new();
+      
+      if(p.randomize()) begin
+        $display("size of the a = %0d " , p.a.size());
+        $display("generated values = %0p " , p.a);
+      end
+      else
+        $display("randomization is failed");
+      
+    end
+endmodule
+
+output:
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+size of the a = 0 
+generated values = '{} 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+CONSTRAINT CONTRADICTION:
+
+class packet;
+  
+  rand bit [7:0]addr;
+  rand bit [31:0]data;
+  rand bit [1:0]burst_len;
+  
+  constraint c_mode {
+    
+    addr[1:0] == 2'b00;
+  }
+  
+  constraint c_mode1 {
+    
+    burst_len <= 1;
+    burst_len >= 4;
+    
+  }
+  
+endclass
+
+
+
+module tb;
+  
+  packet pck;
+  
+  initial
+    begin
+      
+      pck = new();
+      
+      if(pck.randomize())
+        $display("addr = %0b , data = %0b , burst_len = %0d " , pck.addr , pck.data , pck.burst_len);
+      else
+        $display("randomization is failed " );
+      
+    end
+endmodule
+
+output:
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+xmsim: *W,RNDOCS: These constraints and variables contribute to the set of conflicting constraints (view the extended help for this message using 'xmhelp xmsim RNDOCS' for guidelines on how debug the issue):
+
+In ./testbench.sv
+line 15:  ( burst_len >= 3'h4 )
+
+
+Variable   Type         Status        Current Value          Source                   
+--------------------------------------------------------------------------------------
+burst_len  (bit [1:0])  RANDOM        <unassigned>           ./testbench.sv ; line 5
+
+
+      if(pck.randomize())
+                     |
+xmsim: *W,SVRNDF (./testbench.sv,32|21): The randomize method call failed. The unique id of the failed randomize call is 0.
+Observed simulation time : 0 FS + 0.
+randomization is failed 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+
+RANDOMIZING A QUEUE:
+
+class packet;
+  
+  rand bit [3:0] queue[$];
+  
+  constraint c_mode1{
+    
+    queue.size() inside {[4:7]};
+  }
+  
+  
+endclass
+
+module tb;
+  
+  packet p;
+  
+  initial
+    begin
+      
+      p = new();
+      
+      if(p.randomize()) begin
+        $display("size of the queue = %0d " , p.queue.size());
+        $display("generated values = %0p " , p.queue);
+      end
+      else
+        $display("randomization is failed " );
+      
+    end
+endmodule
+      
+output:
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+size of the queue = 6 
+generated values = '{'h9, 'h3, 'hf, 'h7, 'hf, 'h6} 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+WHAT IF CONSTRAINT IS ABSENT IN QUEUE AS WELL AS DYNAMIC ARRAY. THEN IT TAKES ANY LEGAL SIZE INCLUDING THE ZERO . IF YOU WANT THE PREDICATABLE SIZE THEN YOU NEED TO DECLARE THE CONSTRAINT.
+
+EXAMPLE:
+
+class packet;
+  
+  rand bit [3:0] queue[$];
+  
+  /*constraint c_mode1{
+    
+    queue.size() inside {[4:7]};
+  }*/
+  
+  
+endclass
+
+
+module tb;
+  
+  packet p;
+  
+  initial
+    begin
+      
+      p = new();
+      
+      if(p.randomize()) begin
+        $display("size of the queue = %0d " , p.queue.size());
+        $display("generated values = %0p " , p.queue);
+      end
+      else
+        $display("randomization is failed " );
+      
+    end
+endmodule
+      
+output:
+SVSEED default: 1
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+size of the queue = 0 
+generated values = '{} 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+
+
+
+
+
+
+
+
+
+
