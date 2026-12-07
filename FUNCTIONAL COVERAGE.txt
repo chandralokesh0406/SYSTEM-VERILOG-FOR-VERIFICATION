@@ -1,0 +1,3200 @@
+FUNCTIONAL COVERAGE:
+
+Basic covergroup and coverpoint:
+
+module tb;
+  
+  bit [1:0]mode;
+  
+  covergroup cg;
+    
+    coverpoint mode;
+  endgroup
+  
+  cg cov;
+  
+  initial
+    begin
+      
+      cov  = new();
+      
+      mode = 0;
+      cov.sample();
+      mode = 1;
+      cov.sample();
+      mode = 2;
+      cov.sample();
+      mode = 3;
+      cov.sample();
+      
+      $display("coverage = %0.2f%% " , cov.get_coverage());
+      
+    end
+endmodule
+
+Expected coverage: 100%
+Why? All four automatically created bins have been hit.
+
+output:
+xcelium> run
+coverage = 100.00% 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+
+Remove the statement that samples mode = 2. What coverage do you expect?
+
+module tb;
+  
+  bit [1:0]mode;
+  
+  covergroup cg;
+    
+    coverpoint mode;
+  endgroup
+  
+  cg cov;
+  
+  initial
+    begin
+      
+      cov  = new();
+      
+      mode = 0;
+      cov.sample();
+      mode = 1;
+      cov.sample();
+      //mode = 2;
+      cov.sample();
+      mode = 3;
+      cov.sample();
+      
+      $display("coverage = %0.2f%% " , cov.get_coverage());
+      
+    end
+endmodule
+
+output:
+coverage = 75.00% 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+
+Program 2: Grouping values into two bins
+Concept: Custom bins.
+
+module tb;
+  
+  bit [1:0]mode;
+  
+  covergroup cg;
+    coverpoint mode {
+      bins low = {0,1};
+      bins high = {2,3};
+    }
+  endgroup
+  
+  cg cov;
+  
+  initial
+    begin
+      
+      cov = new();
+      
+      mode=0;
+      cov.sample();
+      mode=1;
+      cov.sample();
+      mode=2;
+      cov.sample();
+      mode=3;
+      cov.sample();
+      
+      $display("coverage = %0.2f%% " , cov.get_coverage());
+      
+    end
+endmodule
+      
+      
+output:
+coverage = 100.00% 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+Generate only values 0 and 1. What will be the coverage percentage?
+
+module tb;
+  
+  bit [1:0]mode;
+  
+  covergroup cg;
+    coverpoint mode {
+      bins low = {0,1};
+      bins high = {2,3};
+    }
+  endgroup
+  
+  cg cov;
+  
+  initial
+    begin
+      
+      cov = new();
+      
+      mode=0;
+      cov.sample();
+      mode=1;
+      cov.sample();
+      //mode=2;
+      cov.sample();
+      //mode=3;
+      cov.sample();
+      
+      $display("coverage = %0.2f%% " , cov.get_coverage());
+      
+    end
+endmodule
+      
+      
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+coverage = 50.00% 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+Level 3: Array of bins
+Program 3: One bin for every value in a range
+Concept: bins name[] = {[range]}
+
+module tb;
+  
+  bit [2:0]data;
+  
+  covergroup cg;
+    coverpoint data {
+      bins array[] = {[0:7]};
+    }
+  endgroup
+  
+  
+  cg cov;
+  
+  initial
+    begin
+      
+      cov = new();
+      
+      for(int i=0; i<8; i++) begin
+        data = i;
+        cov.sample();
+        
+        $display("coverage = %0.2f " , cov.get_coverage());
+        
+      end
+    end
+endmodule
+        
+output:
+
+Loading snapshot worklib.tb:sv .................... Done
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+coverage = 12.50 
+coverage = 25.00 
+coverage = 37.50 
+coverage = 50.00 
+coverage = 62.50 
+coverage = 75.00 
+coverage = 87.50 
+coverage = 100.00 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+Change the loop condition to i < 4. What percentage will you get?
+
+module tb;
+  
+  bit [2:0]data;
+  
+  covergroup cg;
+    coverpoint data {
+      bins array[] = {[0:7]};
+    }
+  endgroup
+  
+  
+  cg cov;
+  
+  initial
+    begin
+      
+      cov = new();
+      
+      for(int i=0; i<4; i++) begin
+        data = i;
+        cov.sample();
+        
+        $display("coverage = %0.2f " , cov.get_coverage());
+        
+      end
+    end
+endmodule
+        
+output:
+Loading snapshot worklib.tb:sv .................... Done
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+coverage = 12.50 
+coverage = 25.00 
+coverage = 37.50 
+coverage = 50.00 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+Level 4: Default bin
+Program 4: Catching values not covered by custom bins
+Concept: default bin.
+
+Problem: Create bins for values 0, 1 and 2. Group all other values into a default bin.
+
+module tb;
+
+  bit [2:0] data;
+
+  covergroup cg;
+    coverpoint data {
+      bins zero = {0};
+      bins one  = {1};
+      bins two  = {2};
+      bins others = default;
+    }
+  endgroup
+
+  cg cov;
+
+  initial begin
+    cov = new();
+
+    data = 0;
+    cov.sample();
+    data = 1;
+    cov.sample();
+    data = 5;
+    cov.sample();
+
+    $display("Coverage = %0.2f%%", cov.get_coverage());
+  end
+
+endmodule
+
+output:
+xcelium> run
+ coverage = 66.67 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+default catches values not included in the explicitly defined bins.
+For this example, the default bin covers values 3 to 7.
+Note: Default bins are useful for identifying unexpected values, but they are excluded from the normal coverpoint coverage calculation. So hitting the default bin does not increase the percentage.
+
+module tb;
+
+  bit [2:0] data;
+
+  covergroup cg;
+    coverpoint data {
+      bins zero = {0};
+      bins one  = {1};
+      bins two  = {2};
+      bins others = default;
+    }
+  endgroup
+
+  cg cov;
+
+  initial begin
+    cov = new();
+
+    data = 0;
+    cov.sample();
+    data = 1;
+    cov.sample();
+    data = 2;
+    cov.sample();
+
+    $display("Coverage = %0.2f%%", cov.get_coverage());
+  end
+
+endmodule
+
+output:
+Loading snapshot worklib.tb:sv .................... Done
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+Coverage = 100.00%
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+module tb;
+
+  bit [2:0] data;
+
+  covergroup cg;
+    coverpoint data {
+      bins zero = {0};
+      bins one  = {1};
+      bins two  = {2};
+      bins others = default;
+    }
+  endgroup
+
+  cg cov;
+
+  initial begin
+    cov = new();
+
+    data = 7;
+    cov.sample();
+    data = 5;
+    cov.sample();
+    data = 6;
+    cov.sample();
+
+    $display("Coverage = %0.2f%%", cov.get_coverage());
+  end
+
+endmodule
+
+output:
+xcelium> run
+Coverage = 0.00%
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+Level 5: Covergroup with multiple coverpoints
+Program 5: Monitoring two variables
+Concept: Multiple coverpoints in one covergroup.
+
+module tb;
+  
+  bit [1:0]mode;
+  bit [1:0]key;
+  
+  covergroup cg;
+    
+    coverpoint mode;
+    coverpoint key;
+    
+  endgroup
+  
+  cg cov;
+  
+  initial
+    begin
+      
+      cov = new();
+      
+      mode = 0; key = 0;
+      cov.sample();
+      mode = 1; key = 1;
+      cov.sample();
+      mode = 2; key = 2;
+      cov.sample();
+      mode = 3; key = 3;
+      cov.sample();
+      
+      $display("coverage = %0.2f " , cov.get_coverage);
+      
+    end
+endmodule
+
+output:
+
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+coverage = 100.00 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+
+TASK:Make mode cover all four values but let key take only values 0 and 1. Observe the individual coverpoint percentages and overall group coverage.
+
+module tb;
+  
+  bit [1:0]mode;
+  bit [1:0]key;
+  
+  covergroup cg;
+    
+    coverpoint mode;
+    coverpoint key;
+    
+  endgroup
+  
+  cg cov;
+  
+  initial
+    begin
+      
+      cov = new();
+      
+      mode = 0; key = 0;
+      cov.sample();
+      mode = 1; key = 1;
+      cov.sample();
+      
+      $display("coverage = %0.2f " , cov.get_coverage);
+      
+    end
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+coverage = 50.00 
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+Level 6: Sampling with an event
+Program 6: Automatic sampling using clock
+Concept: @(posedge clk).
+
+Problem: Sample coverage automatically at every positive clock edge.
+
+module tb;
+  
+  bit [1:0] data;
+  
+  bit clk = 0;
+  
+  always #5 clk = ~clk;
+  
+  covergroup cg @(posedge clk);
+    coverpoint data;
+  endgroup
+  
+  cg cov;
+  
+  initial
+    begin
+      
+      cov = new();
+      
+      data = 0;
+      #10;
+      data = 1;
+      #10;
+      data = 2;
+      #10;
+      data = 3;
+      
+      #10;
+      
+      $display(" time = %0t , coverage = %0.2f " , $time , cov.get_coverage());
+      
+      $finish;
+      
+    end
+endmodule
+  
+  
+output:
+xcelium> run
+ time = 40 , coverage = 100.00 
+Simulation complete via $finish(1) at time 40 NS + 0
+./testbench.sv:32       $finish;
+xcelium> exit
+
+
+COVERGROUPS AND COVERPOINTS:
+
+A SINGLE COVERPOINT IN ACTION:
+
+module tb;
+ 
+  bit [1:0]mode;
+  bit [2:0]cfg;
+ 
+  bit clk;
+ 
+  bit reset = 1;
+ 
+  always #20 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    coverpoint mode iff (!reset);
+  endgroup
+ 
+  cg cov = new();
+ 
+ 
+  initial
+    begin
+ 
+ 
+      reset = 1;
+ 
+      #30;
+ 
+      reset = 0;
+ 
+ 
+ 
+      for(int i=0; i<5; i++) begin
+      @(negedge clk)
+      mode = $random;
+      cfg = $random;
+        $display("time = %0t , mode = %0d , cfg = %0d " , $time , mode , cfg);
+      end
+    end
+ 
+  initial
+    begin
+ 
+      #500;
+      $display("time = %0t , coverage = %0.2f" , $time , cov.get_inst_coverage());
+ 
+      $finish;
+ 
+    end
+endmodule
+
+
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 40 , mode = 0 , cfg = 1
+time = 80 , mode = 1 , cfg = 3
+time = 120 , mode = 1 , cfg = 5
+time = 160 , mode = 1 , cfg = 2
+time = 200 , mode = 1 , cfg = 5
+time = 500 , coverage = 50.00
+
+MULTIPLE COVERPOINTS IN ONE COVERGROUP:
+
+module tb;
+ 
+  bit [2:0]mode;
+  bit [1:0]cfg;
+ 
+  bit clk;
+ 
+  bit reset = 1;
+ 
+  always #20 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    coverpoint mode iff (!reset);
+    coverpoint cfg iff (!reset);
+    coverpoint cfg[0] iff (!reset);
+    coverpoint mode+cfg iff(!reset);
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      reset = 1;
+ 
+      #30;
+ 
+      reset = 0;
+ 
+      for(int i=0; i<5; i++) begin
+        @(negedge clk);
+        mode = $random;
+        cfg = $random;
+        $display("time = %0t , mode = %0d , cfg = %0d " , $time  , mode , cfg);
+ 
+      end
+    end
+ 
+      initial
+        begin
+ 
+          #500;
+          $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+          $finish;
+        end
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 40 , mode = 4 , cfg = 1
+time = 80 , mode = 1 , cfg = 3
+time = 120 , mode = 5 , cfg = 1
+time = 160 , mode = 5 , cfg = 2
+time = 200 , mode = 1 , cfg = 1
+time = 500 , coverage = 68.75
+Simulation complete via $finish(1) at time 500 NS + 0
+./testbench.sv:44           $finish;
+
+AVODING WIDTH MISMATCH IN A EXPRESSION:
+
+module tb;
+ 
+  bit [2:0]mode;
+  bit [1:0]cfg;
+ 
+  bit clk;
+ 
+  bit reset = 1;
+ 
+  always #20 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    coverpoint mode iff (!reset);
+    coverpoint cfg iff (!reset);
+    coverpoint cfg[0] iff (!reset);
+    coverpoint ({1'b0,mode}+ {2'b0,cfg}) iff(!reset) {
+      bins valid_sums[] = {[0:10]};
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      reset = 1;
+ 
+      #30;
+ 
+      reset = 0;
+ 
+      for(int i=0; i<70; i++) begin
+        @(negedge clk);
+        mode = $random;
+        cfg = $random;
+        $display("time = %0t , mode = %0d , cfg = %0d " , $time  , mode , cfg);
+ 
+      end
+    end
+ 
+      initial
+        begin
+ 
+          #2000;
+          $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+          $finish;
+        end
+endmodule
+
+output:
+Loading snapshot worklib.tb:sv .................... Done
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 40 , mode = 4 , cfg = 1
+time = 80 , mode = 1 , cfg = 3
+time = 120 , mode = 5 , cfg = 1
+time = 160 , mode = 5 , cfg = 2
+time = 200 , mode = 1 , cfg = 1
+time = 240 , mode = 6 , cfg = 1
+time = 280 , mode = 5 , cfg = 0
+time = 320 , mode = 1 , cfg = 2
+time = 360 , mode = 5 , cfg = 2
+time = 400 , mode = 5 , cfg = 3
+time = 440 , mode = 2 , cfg = 3
+time = 480 , mode = 2 , cfg = 2
+time = 520 , mode = 0 , cfg = 1
+time = 560 , mode = 4 , cfg = 1
+time = 600 , mode = 5 , cfg = 1
+time = 640 , mode = 3 , cfg = 2
+time = 680 , mode = 0 , cfg = 0
+time = 720 , mode = 2 , cfg = 1
+time = 760 , mode = 6 , cfg = 3
+time = 800 , mode = 5 , cfg = 3
+time = 840 , mode = 3 , cfg = 1
+time = 880 , mode = 2 , cfg = 2
+time = 920 , mode = 5 , cfg = 3
+time = 960 , mode = 3 , cfg = 2
+time = 1000 , mode = 2 , cfg = 0
+time = 1040 , mode = 2 , cfg = 2
+time = 1080 , mode = 1 , cfg = 0
+time = 1120 , mode = 0 , cfg = 1
+time = 1160 , mode = 3 , cfg = 2
+time = 1200 , mode = 6 , cfg = 2
+time = 1240 , mode = 4 , cfg = 2
+time = 1280 , mode = 3 , cfg = 1
+time = 1320 , mode = 5 , cfg = 3
+time = 1360 , mode = 3 , cfg = 2
+time = 1400 , mode = 6 , cfg = 1
+time = 1440 , mode = 1 , cfg = 1
+time = 1480 , mode = 2 , cfg = 0
+time = 1520 , mode = 7 , cfg = 3
+time = 1560 , mode = 0 , cfg = 3
+time = 1600 , mode = 7 , cfg = 0
+time = 1640 , mode = 3 , cfg = 1
+time = 1680 , mode = 1 , cfg = 0
+time = 1720 , mode = 7 , cfg = 1
+time = 1760 , mode = 6 , cfg = 0
+time = 1800 , mode = 2 , cfg = 0
+time = 1840 , mode = 7 , cfg = 1
+time = 1880 , mode = 2 , cfg = 2
+time = 1920 , mode = 5 , cfg = 1
+time = 1960 , mode = 7 , cfg = 3
+time = 2000 , coverage = 100.00
+
+
+Challenge: Add a Coverpoint for cfg
+Starting from the single-coverpoint example, add a second coverpoint that tracks cfg directly (not a bit-slice). Given the sampled values in the output log (cfg = 0x1, 0x3, 0x5, 0x2, 0x5), how many of the 8 possible values were hit, and what coverage percentage would that coverpoint alone report?
+
+module tb;
+ 
+  bit [1:0]mode;
+  bit [2:0]cfg;
+ 
+  bit clk;
+ 
+  bit reset = 1;
+ 
+  always #20 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    coverpoint mode iff (!reset);
+    coverpoint cfg  iff (!reset);
+  endgroup
+ 
+  cg cov = new();
+ 
+ 
+  initial
+    begin
+ 
+ 
+      reset = 1;
+ 
+      #30;
+ 
+      reset = 0;
+ 
+ 
+ 
+      for(int i=0; i<5; i++) begin
+      @(negedge clk)
+      mode = $random;
+      cfg = $random;
+        $display("time = %0t , mode = %0d , cfg = %0d " , $time , mode , cfg);
+      end
+    end
+ 
+  initial
+    begin
+ 
+      #500;
+      $display("time = %0t , coverage = %0.2f" , $time , cov.get_inst_coverage());
+ 
+      $finish;
+ 
+    end
+endmodule
+
+output:
+xcelium> run
+time = 40 , mode = 0 , cfg = 1
+time = 80 , mode = 1 , cfg = 3
+time = 120 , mode = 1 , cfg = 5
+time = 160 , mode = 1 , cfg = 2
+time = 200 , mode = 1 , cfg = 5
+time = 500 , coverage = 50.00
+Simulation complete via $finish(1) at time 500 NS + 0
+./testbench.sv:46       $finish;
+
+the second coverpoint alone reports a coverage of 50% ---> 1,2,3,5 so 4 values out of 8 possible values so 4/8*100 = 50%
+
+
+COVERBINS:
+
+Manually Declaring Individual Bins
+
+module tb;
+ 
+  bit [2:0]mode;
+ 
+  covergroup cg;
+    coverpoint mode {
+      bins one = {1};
+      bins five = {5};
+    }
+  endgroup
+ 
+  initial
+    begin
+ 
+      cg cov = new();
+ 
+      for(int i=0; i<5; i++) begin
+        mode = $random;
+        $display("time = %0t , mode = %0d " , $time , mode);
+        cov.sample();
+      end
+ 
+      #10;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage);
+ 
+    end
+endmodule
+ 
+ 
+output:
+xcelium> run
+time = 0 , mode = 4
+time = 0 , mode = 1
+time = 0 , mode = 1
+time = 0 , mode = 3
+time = 0 , mode = 5
+time = 10 , coverage = 100.00
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+Automatic Bins Across a Full Range:
+
+module tb;
+ 
+  bit [2:0]mode;
+ 
+ 
+  covergroup cg;
+    coverpoint mode {
+      bins bin[] = {[0:$]};
+    }
+  endgroup
+ 
+  initial
+    begin
+ 
+      cg cov = new();
+ 
+      for(int i=0; i<5; i++) begin
+        mode = $random;
+        $display("time = %0t , mode = %0d " , $time , mode);
+        cov.sample();
+      end
+ 
+      #10;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage);
+    end
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 0 , mode = 4
+time = 0 , mode = 1
+time = 0 , mode = 1
+time = 0 , mode = 3
+time = 0 , mode = 5
+time = 10 , coverage = 50.00
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+A Fixed Number of bins across the range:
+
+module tb;
+ 
+  bit [2:0]mode;
+ 
+ 
+  covergroup cg;
+    coverpoint mode {
+      bins bin[3] = {[0:$]};
+    }
+  endgroup
+ 
+  initial
+    begin
+ 
+      cg cov = new();
+ 
+      for(int i=0; i<5; i++) begin
+        mode = $random;
+        $display("time = %0t , mode = %0d " , $time , mode);
+        cov.sample();
+      end
+ 
+      #10;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage);
+    end
+endmodule
+
+output:
+xcelium> run
+time = 0 , mode = 4
+time = 0 , mode = 1
+time = 0 , mode = 1
+time = 0 , mode = 3
+time = 0 , mode = 5
+time = 10 , coverage = 100.00
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+
+Splitting a Fixed Number of Bins Across a Custom Value List:
+
+module tb;
+ 
+  bit [3:0]mode;
+ 
+ 
+  covergroup cg;
+    coverpoint mode {
+      bins bin[4] = {[1:4],10,11,13};
+    }
+  endgroup
+ 
+  initial
+    begin
+ 
+      cg cov = new();
+ 
+      for(int i=0; i<5; i++) begin
+        mode = $random;
+        $display("time = %0t , mode = %0d " , $time , mode);
+        cov.sample();
+      end
+ 
+      #10;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage);
+    end
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 0 , mode = 4
+time = 0 , mode = 1
+time = 0 , mode = 9
+time = 0 , mode = 3
+time = 0 , mode = 13
+time = 10 , coverage = 75.00
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+Challenge: Split a 4-Bit Variable Into 2 Automatic Bins
+Given a 4-bit variable addr (legal values 0 through 15), write a coverpoint with a fixed number of automatic bins that splits the full range into exactly 2 bins.
+
+
+module tb;
+ 
+  bit [3:0]addr;
+ 
+  covergroup cg;
+    coverpoint addr {
+      bins region[2] = {[0:$]};
+    }
+  endgroup
+ 
+  initial
+    begin
+ 
+      cg cov = new();
+ 
+      for(int i=0; i<5; i++) begin
+        addr = $random;
+        $display( " time = %0t , mode = %0d " , $time , addr);
+        cov.sample();
+      end
+ 
+      #10;
+      $display(" time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+ 
+    end
+endmodule
+
+output:
+Loading snapshot worklib.tb:sv .................... Done
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+ time = 0 , mode = 4
+ time = 0 , mode = 1
+ time = 0 , mode = 9
+ time = 0 , mode = 3
+ time = 0 , mode = 13
+ time = 10 , coverage = 100.00
+xmsim: *W,RNQUIE: Simulation is complete.
+xcelium> exit
+
+Basic Cross Coverage::
+
+module tb;
+ 
+  bit [1:0]master_id;
+  bit [1:0]slave_id;
+  bit valid;
+ 
+  bit clk;
+ 
+  always #10 clk = ~clk;
+ 
+  covergroup master_slave_interaction @(posedge clk);
+    master_id_cp: coverpoint master_id iff (valid) {
+      bins master0 = {0};
+      bins master1 = {1};
+      bins master2 = {2};
+      bins master3 = {3};
+    }
+ 
+    slave_id_cp: coverpoint slave_id iff (valid) {
+      bins slave0 = {0};
+      bins slave1 = {1};
+      bins slave2 = {2};
+      bins slave3 = {3};
+ 
+ 
+ 
+    }
+ 
+    ms_cross: cross master_id_cp,slave_id_cp;
+  endgroup
+ 
+  master_slave_interaction ms = new();
+ 
+  initial
+    begin
+ 
+      for(int i=0; i<5; i++) begin
+        @(negedge clk)
+        master_id = $random;
+        slave_id = $random;
+        valid = 1;
+        $display("time = %0t , master_id = %0d , slave_id = %0d " , $time , master_id , slave_id);
+      end
+ 
+      #500;
+ 
+      $display("time = %0t  , coverage = %0.2f " , $time , ms.master_id_cp.get_inst_coverage());
+      $display("time = %0t , coverage = %0.2f " , $time , ms.slave_id_cp.get_inst_coverage());
+      $display("time = %0t , cross_coverage = %0.2f " , $time , ms.ms_cross.get_inst_coverage());
+ 
+      $finish;
+ 
+    end
+endmodule
+
+output:
+time = 20 , master_id = 0 , slave_id = 1
+time = 40 , master_id = 1 , slave_id = 3
+time = 60 , master_id = 1 , slave_id = 1
+time = 80 , master_id = 1 , slave_id = 2
+time = 100 , master_id = 1 , slave_id = 1
+time = 300  , coverage = 50.00
+time = 300 , coverage = 75.00
+time = 300 , cross_coverage = 25.00
+time = 300 , overall_coverage = 50.00
+Simulation complete via $finish(1) at time 3
+
+overall_coverage = master_coverage + slave_coverage + cross_coverage / 3
+
+Cross Coverage with User-Defined Bins::
+
+module tb;
+ 
+  bit [1:0]master_id;
+  bit [1:0]slave_id;
+ 
+  bit clk;
+  bit valid;
+ 
+  always #10 clk = ~clk;
+ 
+  covergroup master_slave_interaction @(posedge clk);
+    master_id_cp: coverpoint master_id iff (valid) {
+      bins master0 = {0};
+      bins master1 = {1};
+      bins master2 = {2};
+      bins master3 = {3};
+    }
+    slave_id_cp: coverpoint slave_id iff (valid) {
+      bins slave0 = {0};
+      bins slave1 = {1};
+      bins slave2 = {2};
+      bins slave3 = {3};
+    }
+ 
+    ms_cross: cross master_id_cp , slave_id_cp iff (valid) {
+      bins master0_slave1 = binsof(master_id_cp.master0) && binsof(slave_id_cp.slave1);
+      bins any_master_with_slave3 = binsof(slave_id_cp.slave3);
+    }
+ 
+  endgroup
+ 
+  master_slave_interaction ms = new();
+ 
+  initial
+    begin
+ 
+      for(int i=0; i<5; i++) begin
+        @(negedge clk)
+        master_id = $random;
+        slave_id = $random;
+        valid = 1;
+        $display("time = %0t , master_id = %0d , slave_id = %0d " , $time , master_id , slave_id);
+      end
+ 
+      #200;
+ 
+      $display("time = %0t , master_coverage = %0.2f " , $time , ms.master_id_cp.get_inst_coverage());
+      $display("time = %0t , slave_coverage = %0.2f " , $time , ms.slave_id_cp.get_inst_coverage());
+      $display("time = %0t , cross_coverage = %0.2f " , $time , ms.ms_cross.get_inst_coverage());
+      $display("time = %0t , overall_coverage  =%0.2f " , $time , ms.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 20 , master_id = 0 , slave_id = 1
+time = 40 , master_id = 1 , slave_id = 3
+time = 60 , master_id = 1 , slave_id = 1
+time = 80 , master_id = 1 , slave_id = 2
+time = 100 , master_id = 1 , slave_id = 1
+time = 300 , master_coverage = 50.00
+time = 300 , slave_coverage = 75.00
+time = 300 , cross_coverage = 30.77
+time = 300 , overall_coverage  =51.92
+
+Cross Coverage Using binsof and intersect:
+
+module tb;
+ 
+  bit [1:0]master_id;
+  bit [1:0]slave_id;
+ 
+  bit clk;
+  bit valid;
+ 
+  always #10 clk = ~clk;
+ 
+  covergroup master_slave_interaction @(posedge clk);
+    master_id_cp: coverpoint master_id iff (valid) {
+      bins master0 = {0};
+      bins master1 = {1};
+      bins master2 = {2};
+      bins master3 = {3};
+    }
+    slave_id_cp: coverpoint slave_id iff (valid) {
+      bins slave0 = {0};
+      bins slave1 = {1};
+      bins slave2 = {2};
+      bins slave3 = {3};
+    }
+ 
+    ms_cross: cross master_id_cp , slave_id_cp iff (valid) {
+      bins user_defined_bins = binsof(master_id_cp) intersect {[0:1]} && binsof(slave_id_cp) intersect {0};
+    }
+ 
+      endgroup
+ 
+  master_slave_interaction ms = new();
+ 
+  initial
+    begin
+ 
+      for(int i=0; i<5; i++) begin
+        @(negedge clk)
+        master_id = $random;
+        slave_id = $random;
+        valid = 1;
+        $display("time = %0t , master_id = %0d , slave_id = %0d " , $time , master_id , slave_id);
+      end
+ 
+      #200;
+ 
+      $display("time = %0t , master_coverage = %0.2f " , $time , ms.master_id_cp.get_inst_coverage());
+      $display("time = %0t , slave_coverage = %0.2f " , $time , ms.slave_id_cp.get_inst_coverage());
+      $display("time = %0t , cross_coverage = %0.2f " , $time , ms.ms_cross.get_inst_coverage());
+      $display("time = %0t , overall_coverage  =%0.2f " , $time , ms.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 20 , master_id = 0 , slave_id = 1
+time = 40 , master_id = 1 , slave_id = 3
+time = 60 , master_id = 1 , slave_id = 1
+time = 80 , master_id = 1 , slave_id = 2
+time = 100 , master_id = 1 , slave_id = 1
+time = 300 , master_coverage = 50.00
+time = 300 , slave_coverage = 75.00
+time = 300 , cross_coverage = 26.67
+time = 300 , overall_coverage  =50.56
+Simulation complete via $finish(1) at time 300 NS + 0
+./testbench.sv:50       $finish;
+
+Cross Coverage with illegal_bins and ignore_bins:
+
+module tb;
+ 
+  bit [1:0]master_id;
+  bit [1:0]slave_id;
+ 
+  bit clk;
+  bit valid;
+ 
+  always #10 clk = ~clk;
+ 
+  covergroup master_slave_interaction @(posedge clk);
+    master_id_cp: coverpoint master_id iff (valid) {
+      bins master0 = {0};
+      bins master1 = {1};
+      bins master2 = {2};
+      bins master3 = {3};
+    }
+    slave_id_cp: coverpoint slave_id iff (valid) {
+      bins slave0 = {0};
+      bins slave1 = {1};
+      bins slave2 = {2};
+      bins slave3 = {3};
+    }
+ 
+    ms_cross: cross master_id_cp , slave_id_cp iff (valid) {
+ 
+      bins master0_slave1 = binsof(master_id_cp.master0) && binsof(slave_id_cp.slave1);
+      bins any_master_slave3 = binsof(slave_id_cp.slave3);
+      illegal_bins illegal = binsof(master_id_cp.master0) && binsof(slave_id_cp.slave0);
+      ignore_bins ignore = binsof(master_id_cp.master3) && binsof(slave_id_cp.slave2);
+    }
+ 
+      endgroup
+ 
+  master_slave_interaction ms = new();
+ 
+  initial
+    begin
+ 
+      for(int i=0; i<5; i++) begin
+        @(negedge clk)
+        master_id = $random;
+        slave_id = $random;
+        valid = 1;
+        $display("time = %0t , master_id = %0d , slave_id = %0d " , $time , master_id , slave_id);
+      end
+ 
+      #200;
+ 
+      $display("time = %0t , master_coverage = %0.2f " , $time , ms.master_id_cp.get_inst_coverage());
+      $display("time = %0t , slave_coverage = %0.2f " , $time , ms.slave_id_cp.get_inst_coverage());
+      $display("time = %0t , cross_coverage = %0.2f " , $time , ms.ms_cross.get_inst_coverage());
+      $display("time = %0t , overall_coverage  =%0.2f " , $time , ms.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 20 , master_id = 0 , slave_id = 1
+time = 40 , master_id = 1 , slave_id = 3
+time = 60 , master_id = 1 , slave_id = 1
+time = 80 , master_id = 1 , slave_id = 2
+time = 100 , master_id = 1 , slave_id = 1
+time = 300 , master_coverage = 50.00
+time = 300 , slave_coverage = 75.00
+time = 300 , cross_coverage = 36.36
+time = 300 , overall_coverage  =53.79
+
+Cross Coverage with Plain Variables::  1)System Verilog creates a implicit coverpoints to the plan variables
+2) automatic bins are created to those coverpoints
+3) the implicit coverpoints does not contribute independently to the overall covergroup coverage.so overall coverage = cross coverage.
+4) Implicit coverpoints help create cross coverage; they are not separate coverage items in the overall coverage calculation.
+
+module tb;
+ 
+  bit [1:0]master_id;
+  bit [1:0]slave_id;
+ 
+  bit clk;
+  bit valid;
+ 
+  always #10 clk = ~clk;
+ 
+  covergroup master_slave_interaction @(posedge clk);
+ 
+    ms_cross : cross master_id , slave_id iff (valid);
+ 
+  endgroup
+ 
+  master_slave_interaction cov = new();
+ 
+  initial
+    begin
+ 
+      for(int i=0; i<5; i++) begin
+        @(negedge clk)
+        master_id = $random;
+        slave_id = $random;
+        valid = 1;
+        $display("time = %0t , master_id = %0d , slave_id =  %0d ", $time , master_id , slave_id);
+      end
+ 
+      #200;
+ 
+      $display("time = %0t , cross_coverage = %0.2f " , $time , cov.ms_cross.get_inst_coverage());
+      $display("time = %0t , overrall_coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+ 
+ 
+output:
+xcelium> run
+time = 20 , master_id = 0 , slave_id =  1
+time = 40 , master_id = 1 , slave_id =  3
+time = 60 , master_id = 1 , slave_id =  1
+time = 80 , master_id = 1 , slave_id =  2
+time = 100 , master_id = 1 , slave_id =  1
+time = 300 , cross_coverage = 25.00
+time = 300 , overrall_coverage = 25.00
+Simulation complete via $finish(1) at time 300 NS + 0
+./testbench.sv:34       $finish;
+
+Cross Coverage of an Expression::
+
+module tb;
+ 
+  bit [1:0]a;
+  bit [1:0]b;
+ 
+  bit clk;
+  bit valid;
+ 
+  always #10 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp_a : coverpoint a iff (valid);
+    cp_b : coverpoint b iff (valid);
+    cp_sum : coverpoint ({1'b0,a} + {1'b0,b}) iff (valid);
+ 
+    ms_cross : cross cp_a , cp_b , cp_sum iff (valid);
+ 
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      for(int i=0; i<5; i++) begin
+        @(negedge clk)
+        a = $random;
+        b = $random;
+        valid = 1;
+        $display("time = %0t , a = %0d , b = %0d " , $time , a , b);
+      end
+ 
+      #200;
+      $display("time = %0t , a_coverage = %0.2f " , $time , cov.cp_a.get_inst_coverage());
+      $display("time = %0t , b_coverage = %0.2f " , $time , cov.cp_b.get_inst_coverage());
+      $display("time = %0t , cp_sum = %0.2f " , $time , cov.cp_sum.get_inst_coverage());
+      $display("time = %0t , ms_cross = %0.2f " , $time , cov.ms_cross.get_inst_coverage());
+      $display("time = %0t , overall_coverage = %0.2f " , $time ,  cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xcelium> run
+time = 20 , a = 0 , b = 1
+time = 40 , a = 1 , b = 3
+time = 60 , a = 1 , b = 1
+time = 80 , a = 1 , b = 2
+time = 100 , a = 1 , b = 1
+time = 300 , a_coverage = 50.00
+time = 300 , b_coverage = 75.00
+time = 300 , cp_sum = 50.00
+time = 300 , ms_cross = 3.12
+time = 300 , overall_coverage = 44.53
+Simulation complete via $finish(1) at time 300 NS + 0
+./testbench.sv:39       $finish;
+xcelium> exit
+
+CALCULATION ALL ABOVE --> a coverage , b coverage , sum coverage , cross coverage , overall coverage
+
+cp_a coverage = 50%
+Possible values of a are 0, 1, 2, 3.
+- Hit values: 0 and 1.
+- Total bins: 4.
+- Hit bins: 2.
+   2/4*100 = 50%
+
+2. cp_b coverage = 75%
+- Hit values: 1, 2, 3.
+- Total bins: 4.
+- Hit bins: 3.
+  3/4*100 = 75%
+
+3. cp_sum coverage = 50%
+Your expression is:
+{1'b0,a} + {1'b0,b}
+
+
+Both operands are extended to 3 bits, so the result is 3 bits wide.
+
+Therefore, the automatic bins cover the representable values:
+
+0, 1, 2, 3, 4, 5, 6, 7
+
+Your sampled sums are:
+a	b	Sum
+0	1	1
+1	3	4
+1	1	2
+1	2	3
+1	1	2
+
+- Hit bins: 1, 2, 3, 4 → 4 bins.
+- Total bins: 8.
+ 4/8*100 = 50%
+Notice that 7 is representable by a 3-bit expression, but it cannot occur when adding two 2-bit values from 0 to 3. Its bin remains unhit.
+
+4. ms_cross coverage = 3.12%
+Your cross contains three coverpoints:
+ms_cross : cross cp_a, cp_b, cp_sum;
+
+
+Number of cross bins: 4*4*8 = 128 cross bins
+Four unique combinations were sampled:
+a	b	Sum
+0	1	1
+1	3	4
+1	1	2
+1	2	3
+
+The repeated (1,1,2) does not create another hit because it is already covered.
+
+overall coverage = 50+75+50+3.12 / 4 = 44.53.
+
+Challenge: Cross Two 2-Bin Coverpoints
+Given a coverpoint cp_dir with 2 bins (read, write) and a coverpoint cp_region with 2 bins (low, high), write a labeled cross between them. How many automatic cross bins does it create? As a bonus, add a user-defined bin that collects all writes using intersect.
+
+Expected bin calculation:
+Cross product	Classification
+(read, low)	Automatic
+(read, high)	Automatic
+(write, low)	User-defined: all_writes
+(write, high)	User-defined: all_writes
+
+- Original cross products = 2 × 2 = 4.
+- User-defined bins = 1.
+- Remaining automatic bins = 2.
+Total = 3 cross bins.
+
+
+module tb;
+ 
+  bit dir;
+  bit region;
+  bit clk;
+  bit valid;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp_dir : coverpoint dir iff (valid) {
+      bins read = {0};
+      bins write = {1};
+    }
+ 
+    cp_region : coverpoint region iff (valid) {
+      bins low = {0};
+      bins high = {1};
+    }
+ 
+    ms_cross : cross cp_dir , cp_region iff (valid) {
+      bins user_defined_bins = binsof(cp_dir.write) && binsof(cp_region) intersect {[0:1]};
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      for(int i=0; i<5; i++) begin
+        @(negedge clk)
+        dir = $random;
+        region = $random;
+        valid = 1;
+        $display("time = %0t , dir = %0d , region = %0d " , $time , dir , region );
+      end
+ 
+      #200;
+      $display("time = %0t , dir_coverage = %0.2f " , $time , cov.cp_dir.get_inst_coverage());
+      $display("time = %0t , valid_coverage = %0.2f " , $time , cov.cp_region.get_inst_coverage());
+      $display("time = %0t , cross_coverage = %0.2f " , $time , cov.ms_cross.get_inst_coverage());
+      $display("time = %0t , overall_coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+ 
+ 
+output:
+xcelium> run
+time = 10 , dir = 0 , region = 1
+time = 20 , dir = 1 , region = 1
+time = 30 , dir = 1 , region = 1
+time = 40 , dir = 1 , region = 0
+time = 50 , dir = 1 , region = 1
+time = 250 , dir_coverage = 100.00
+time = 250 , valid_coverage = 100.00
+time = 250 , cross_coverage = 66.67
+time = 250 , overall_coverage = 88.89
+Simulation complete via $finish(1) at time 250 NS + 0
+./testbench.sv:44       $finish;
+
+TRANSITION BINS::
+
+Example 1: Basic transition (0 → 1):
+
+module tb;
+ 
+  bit [1:0]state;
+  bit clk;
+  bit valid;
+ 
+  always #10 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint state iff (valid) {
+      bins transition = ( 0 => 1 );
+ 
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      state = 0;
+      valid = 1;
+ 
+      @(negedge clk)
+      state = 1;
+      $display("time = %0t , state = %0d " , $time , state);
+ 
+      #20;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+ 
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 20 , state = 1
+time = 40 , coverage = 100.00
+
+Multiple transition bins::
+
+module tb;
+ 
+  bit [1:0]state;
+  bit clk;
+  bit valid;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint state iff (valid) {
+      bins idle_to_busy = ( 0 => 1 );
+      bins busy_to_done = ( 1 => 2 );
+      bins done_to_idle = ( 2 => 0 );
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      state = 0;
+      valid = 1;
+ 
+      repeat(3) begin
+        @(negedge clk)
+ 
+        case(state)
+          0: state = 1;
+          1: state = 2;
+          2: state = 0;
+        endcase
+ 
+        $display("time = %0t , state = %0d " , $time , state);
+      end
+ 
+        #20;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xtime = 10 , state = 1
+time = 20 , state = 2
+time = 30 , state = 0
+time = 50 , coverage = 100.00
+Simulation complete via $finish(1) at time 50 NS + 0
+./testbench.sv:39       $finish;
+
+Multiple values in a sequence (0 → 1 → 2)::
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  bit [1:0]state;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint state iff (valid) {
+      bins transitions = ( 0 => 1 => 2);
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      state = 0;
+      valid = 1;
+ 
+      repeat(2) begin
+      @(negedge clk)
+      case(state)
+        0: state = 1;
+        1: state = 2;
+      endcase
+        $display("time = %0t , state = %0d " , $time , state);
+      end
+ 
+      #10;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+ 
+    end
+endmodule
+
+output:
+xcelium> run
+time = 10 , state = 1
+time = 20 , state = 2
+time = 30 , coverage = 100.00
+Simulation complete via $finish(1) at time 30 NS + 0
+./testbench.sv:34       $finish;
+
+Transition between ranges::
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+ 
+  bit [3:0]data;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint data iff (valid) {
+      bins transitions = ([0:3] => [8:15]);
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      data = 0;
+      valid = 1;
+ 
+      repeat(3) begin
+        @(negedge clk)
+        case(data)
+          0: data = 15;
+          15: data = 2;
+          2: data = 8;
+        endcase
+        $display("time = %0t , data = %0d " , $time , data);
+      end
+ 
+      #10;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+ 
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 10 , data = 15
+time = 20 , data = 2
+time = 30 , data = 8
+time = 40 , coverage = 100.00
+Simulation complete via $finish(1) at time 40 NS + 0
+./testbench.sv:36       $finish;
+
+Multiple transition sequences in one bin::
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+ 
+  bit [1:0]state;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp: coverpoint state iff (valid) {
+      bins transition = ( 0 => 1 ) , ( 1 => 2 );
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      state = 0;
+      valid = 1;
+ 
+      @(negedge clk)
+      state = 1;
+ 
+      $display("time = %0t , state = %0d " , $time , state);
+ 
+      #10;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xcelium> run
+time = 10 , state = 1
+time = 20 , coverage = 100.00
+Simulation complete via $finish(1) at time 20 NS + 0
+./testbench.sv:31       $finish;
+
+Consecutive repetition [*3]::
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  always #5 clk = ~clk;
+ 
+  bit [1:0]count;
+ 
+  bit [1:0]state;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint state iff (valid) {
+      bins transitions  = ( 0 => 1[*3] => 2);
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      state = 0;
+      valid = 1;
+      count = 0;
+ 
+      repeat(5) begin
+        @(negedge clk)
+        case(state)
+          0:state = 1;
+          1:
+            if( count == 2) begin
+              state = 2;
+              count = 0;
+            end
+            else begin
+              count = count+1;
+              state = 1;
+            end
+          2:state = 0;
+        endcase
+        $display("time = %0t , state =  %0d " , $time , state);
+      end
+ 
+        #10;
+        $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+ 
+        $finish;
+    end
+endmodule
+
+output:
+Loading snapshot worklib.tb:sv .................... Done
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 10 , state =  1
+time = 20 , state =  1
+time = 30 , state =  1
+time = 40 , state =  2
+time = 50 , state =  0
+time = 60 , coverage = 100.00
+
+Consecutive repetition with a range::
+module tb;
+ 
+  bit clk;
+  bit valid;
+  always #5 clk = ~clk;
+ 
+  //bit [1:0]count;
+ 
+  bit [2:0]state;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint state iff (valid) {
+      bins transitions  = ( 0 => [1:3][*2] => 4);
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      state = 0;
+      valid = 1;
+      //count = 0;
+ 
+      repeat(3) begin
+        @(negedge clk)
+        case(state)
+          0:state = 1;
+          1:state = 2;
+          2:state = 4;
+        endcase
+        $display("time = %0t , state =  %0d " , $time , state);
+      end
+ 
+        #10;
+        $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+ 
+        $finish;
+    end
+endmodule
+
+output:
+
+xcelium> run
+time = 10 , state =  1
+time = 20 , state =  2
+time = 30 , state =  4
+time = 40 , coverage = 100.00
+Simulation complete via $finish(1) at time 40 NS + 0
+./testbench.sv:39         $finish;
+
+Goto repetition 1[->2]::
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  always #5 clk = ~clk;
+ 
+  bit [1:0]count;
+ 
+  bit [2:0]state;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint state iff (valid) {
+      bins transitions  = ( 0 => 1[->2] => 4);
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      state = 0;
+      valid = 1;
+      count = 0;
+ 
+      repeat(5) begin
+        @(negedge clk)
+        case(state)
+          0:
+            if(count == 0) begin
+              state = 1;
+            end
+            else
+              state = 4;
+          1:
+            if(count == 1) begin
+              state = 4;
+              count = 0;
+            end
+            else begin
+              state = 0;
+              count = count + 1;
+            end
+          4:
+            if(count == 1) begin
+              state = 1;
+              count = count;
+            end
+ 
+        endcase
+        $display("time = %0t , state =  %0d " , $time , state);
+      end
+ 
+        #10;
+        $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+ 
+        $finish;
+    end
+endmodule
+
+output:
+xcelium> run
+time = 10 , state =  1
+time = 20 , state =  0
+time = 30 , state =  4
+time = 40 , state =  1
+time = 50 , state =  4
+time = 60 , coverage = 100.00
+Simulation complete via $finish(1) at time 60 NS + 0
+./testbench.sv:57         $finish;*
+
+Nonconsecutive repetition [=2]::
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  always #5 clk = ~clk;
+ 
+  bit [1:0]count;
+ 
+  bit [2:0]state;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint state iff (valid) {
+      bins transitions  = ( 0 => 1[=2] => 4);
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      state = 0;
+      valid = 1;
+      count = 0;
+ 
+      repeat(5) begin
+        @(negedge clk)
+        case(state)
+          0:
+            if(count == 2)
+              state = 4;
+            else
+              state = 1;
+ 
+          1:
+            if(count == 1) begin
+              state = 0;
+              count = count+1;
+            end
+           else
+             begin
+               state = 0;
+               count = count + 1;
+             end
+          4: state = 0;
+        endcase
+        $display("time = %0t , state =  %0d " , $time , state);
+      end
+ 
+        #10;
+        $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+ 
+        $finish;
+    end
+endmodule
+
+output:
+xcelium> run
+time = 10 , state =  1
+time = 20 , state =  0
+time = 30 , state =  1
+time = 40 , state =  0
+time = 50 , state =  4
+time = 60 , coverage = 100.00
+Simulation complete via $finish(1) at time 60 NS + 0
+./testbench.sv:53         $finish;
+xcelium> exit
+
+TRANSITION BINS WITH IFF:
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  bit [1:0]state;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp: coverpoint state iff (valid) {
+      bins transition_one = ( 0 => 1 );
+      bins trnasition_two = ( 1 => 2 );
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      state = 0;
+      valid = 1;
+ 
+      repeat(2) begin
+        @(negedge clk)
+        case(state)
+          0:state = 1;
+          1:state = 2;
+        endcase
+        $display("time = %0t , state = %0d " ,$time , state);
+      end
+ 
+      #10;
+ 
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 10 , state = 1
+time = 20 , state = 2
+time = 30 , coverage = 100.00
+Simulation complete via $finish(1) at time 30 NS + 0
+./testbench.sv:36       $finish;
+
+Transition bins with ignore_bins::
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+ 
+  bit [3:0]data;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    coverpoint data iff (valid) {
+      bins zero_to_one = ( 0 => 1 );
+      bins one_to_two =  ( 1 => 2 );
+      bins two_to_three = ( 2 => 3 );
+      ignore_bins three_to_four = ( 3 => 4 );
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      data = 0;
+      valid = 1;
+ 
+      repeat(3) begin
+        @(negedge clk)
+        case(data)
+          0:data=1;
+          1:data=2;
+          2:data=3;
+          3:data=4;
+        endcase
+        $display("time = %0t , data = %0d " , $time , data);
+      end
+ 
+      #10;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xcelium> run
+time = 10 , data = 1
+time = 20 , data = 2
+time = 30 , data = 3
+time = 40 , coverage = 100.00
+Simulation complete via $finish(1) at time 40 NS + 0
+./testbench.sv:40       $finish;
+xcelium> exit
+
+Transition bins with illegal_bins::  here the illegal bin is hitted so simulator reports a run time error. illegal_bins excluded from coverage total they does not contribute coverage in coverage total..
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+ 
+  bit [3:0]data;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    coverpoint data iff (valid) {
+      bins zero_to_one = ( 0 => 1 );
+      bins one_to_two =  ( 1 => 2 );
+      bins two_to_three = ( 2 => 3 );
+      illegal_bins three_to_four = ( 3 => 4 );
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      data = 0;
+      valid = 1;
+ 
+      repeat(4) begin
+        @(negedge clk)
+        case(data)
+          0:data=1;
+          1:data=2;
+          2:data=3;
+          3:data=4;
+        endcase
+        $display("time = %0t , data = %0d " , $time , data);
+      end
+ 
+      #10;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+Loading snapshot worklib.tb:sv .................... Done
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 10 , data = 1
+time = 20 , data = 2
+time = 30 , data = 3
+time = 40 , data = 4
+xmsim: *E,EILLTB: (File: ./testbench.sv, Line: 15):(Time: 45 NS + 0) Sampled transition (3=>4) for coverpoint (tb.cov@1_1.data) is an illegal transition.
+time = 50 , coverage = 100.00
+Simulation complete via $finish(1) at time 50 NS + 0
+
+Wildcard transition bin::
+module tb;
+ 
+  bit clk;
+  bit valid;
+ 
+  bit [3:0]data;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    coverpoint data iff (valid) {
+      wildcard bins wild = ( 4'b10?? => 4'b01?? );
+      wildcard bins card = ( 4'b01?? => 4'b10?? );
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      data = 4'b1011;
+      valid = 1;
+ 
+      repeat(2) begin
+        @(negedge clk)
+        case(data)
+          4'b1011: data = 4'b0111;
+          4'b0111: data = 4'b1010;
+        endcase
+        $display("time = %0t , data = %04b " , $time , data);
+      end
+ 
+      @(posedge clk)
+      #1;
+ 
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+ 
+    $finish;
+    end
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 10 , data = 0111
+time = 20 , data = 1010
+time = 26 , coverage = 100.00
+Simulation complete via $finish(1) at time 26 NS + 0
+./testbench.sv:39     $finish;
+
+WILD CARD BINS:
+
+BASIC WILDCARD BIN::  10?? has the possible combinations of 1000,1001,1010,1011. if any of the value occurs then then the bit hits.
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  bit [3:0]data;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint data iff (valid) {
+ 
+      wildcard bins value_cov = { 4'b10??};
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      data = 1000;
+      valid = 1;
+ 
+      repeat(3) begin
+        @(negedge clk);
+        case(data)
+          4'b1000:data =4'b 1001;
+          4'b1001:data = 4'b1010;
+          4'b1010:data = 4'b1011;
+        endcase
+        $display("time = %0t , data = %04b " , $time , data);
+      end
+ 
+      @(posedge clk);
+      #1;
+      $display("time =  %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xcelium> run
+time = 10 , data = 1001
+time = 20 , data = 1010
+time = 30 , data = 1011
+time =  36 , coverage = 100.00
+Simulation complete via $finish(1) at time 36 NS + 0
+./testbench.sv:37       $finish;
+
+ARRAY OF WILDACRD BINS:: wildcard bins value_cov[] = {4'b10??}; --> creates four bins for 1000,1001,1010,1011.
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  bit [3:0]data;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint data iff (valid) {
+ 
+      wildcard bins value_cov[] = { 4'b10??};
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      data = 1000;
+      valid = 1;
+ 
+      repeat(3) begin
+        @(negedge clk);
+        case(data)
+          4'b1000:data =4'b 1001;
+          4'b1001:data = 4'b1010;
+          4'b1010:data = 4'b1011;
+        endcase
+        $display("time = %0t , data = %04b " , $time , data);
+      end
+ 
+      @(posedge clk);
+      #1;
+      $display("time =  %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 10 , data = 1001
+time = 20 , data = 1010
+time = 30 , data = 1011
+time =  36 , coverage = 100.00
+Simulation complete via $finish(1) at time 36 NS + 0
+./testbench.sv:37       $finish;
+
+MISSING THE BIN IN ARRAY OF BINS::  SO COVERAGE = 75% BECAUSE 1011 IS MISSING . THE BIN RESPECTIVE TO 1011 REMAINS UNHITTED THATS WHY COVERAGE = 75%.
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  bit [3:0]data;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint data iff (valid) {
+ 
+      wildcard bins value_cov[] = { 4'b10??};
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      data = 1000;
+      valid = 1;
+ 
+      repeat(3) begin
+        @(negedge clk);
+        case(data)
+          4'b1000:data =4'b 1001;
+          4'b1001:data = 4'b1010;
+          //4'b1010:data = 4'b1011;
+        endcase
+        $display("time = %0t , data = %04b " , $time , data);
+      end
+ 
+      @(posedge clk);
+      #1;
+      $display("time =  %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+OUTPUT:
+xcelium> run
+time = 10 , data = 1001
+time = 20 , data = 1010
+time = 30 , data = 1010
+time =  36 , coverage = 75.00
+Simulation complete via $finish(1) at time 36 NS + 0
+./testbench.sv:37       $finish;
+
+value coverage and transition coverage using wildcard bins::
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  bit [3:0]data;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint data iff (valid) {
+      wildcard bins value_cov = {4'b10??};
+      wildcard bins transition_cov = ( 4'b10?? => 4'b01?? );
+      wildcard bins transition_cov_1 = ( 4'b01?? => 4'b10??);
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      data = 1000;
+      valid = 1;
+ 
+      repeat(2) begin
+        @(negedge clk);
+        case(data)
+          4'b1000:data =4'b 0101;
+          4'b0101:data = 4'b1011;
+        endcase
+        $display("time = %0t , data = %04b " , $time , data);
+      end
+ 
+      @(posedge clk);
+      #1;
+      $display("time =  %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 10 , data = 0101
+time = 20 , data = 1011
+time =  26 , coverage = 100.00
+Simulation complete via $finish(1) at time 26 NS + 0
+./testbench.sv:37       $finish;
+
+ILLEGAL_BINS IN THE WILDCARD BINS:: hitting of illegal bins simulator reports an run time error .illegal bins are excluded from the coverage(The illegal values 1010 and 1011 do not contribute to the denominator). since the legal bins are 2 .the legal bins get hitted so 2/2*100 = 100% .
+
+Legal bin	       Status
+value_cov[0] = 1000	Hit
+value_cov[1] = 1001	Hit
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  bit [3:0]data;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint data iff (valid) {
+ 
+      wildcard bins value_cov[] = { 4'b10??};
+      wildcard illegal_bins ill_bins  = {4'b1010,4'b1011};
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      data = 1000;
+      valid = 1;
+ 
+      repeat(3) begin
+        @(negedge clk);
+        case(data)
+          4'b1000:data =4'b 1001;
+          4'b1001:data = 4'b1010;
+          4'b1010:data = 4'b1011;
+        endcase
+        $display("time = %0t , data = %04b " , $time , data);
+      end
+ 
+      @(posedge clk);
+      #1;
+      $display("time =  %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xcelium> run
+time = 10 , data = 1001
+time = 20 , data = 1010
+xmsim: *E,EILLVS: (File: ./testbench.sv, Line: 13):(Time: 25 NS + 0) Sampled value (10) for coverpoint (tb.cov@1_1.cp) is an illegal value.
+time = 30 , data = 1011
+xmsim: *E,EILLVS: (File: ./testbench.sv, Line: 13):(Time: 35 NS + 0) Sampled value (11) for coverpoint (tb.cov@1_1.cp) is an illegal value.
+time =  36 , coverage = 100.00
+Simulation complete via $finish(1) at time 36 NS + 0
+./testbench.sv:38       $finish;
+
+EXAMPLE 2:: since the legal bins are 2 one of them is not hitted i.e 1001 so here coverage = 50%..
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  bit [3:0]data;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint data iff (valid) {
+ 
+      wildcard bins value_cov[] = { 4'b10??};
+      wildcard illegal_bins ill_bins  = {4'b1010,4'b1011};
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+
+      data = 1000;
+      valid = 1;
+ 
+      repeat(3) begin
+        @(negedge clk);
+        case(data)
+          //4'b1000:data =4'b 1001;
+          4'b1001:data = 4'b1010;
+          4'b1010:data = 4'b1011;
+        endcase
+        $display("time = %0t , data = %04b " , $time , data);
+      end
+ 
+      @(posedge clk);
+      #1;
+      $display("time =  %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xcelium> run
+time = 10 , data = 1000
+time = 20 , data = 1000
+time = 30 , data = 1000
+time =  36 , coverage = 50.00
+Simulation complete via $finish(1) at time 36 NS + 0
+./testbench.sv:38       $finish;
+
+
+IGNORE BINS IN THE WILDCARD BINS::  hitting of the ignore bins(1010,1011) does not reports any error . ignore bins are excluded from the coverage(The ignore values 1010 and 1011 do not contribute to the denominator . since the legal bins are 2 1000 and 1001 they got hitted 2/2*100 = 100% coverage..
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  bit [3:0]data;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint data iff (valid) {
+ 
+      wildcard bins value_cov[] = { 4'b10??};
+      wildcard ignore_bins igg_bins  = {4'b1010,4'b1011};
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      data = 1000;
+      valid = 1;
+ 
+      repeat(3) begin
+        @(negedge clk);
+        case(data)
+          4'b1000:data =4'b 1001;
+          4'b1001:data = 4'b1010;
+          4'b1010:data = 4'b1011;
+        endcase
+        $display("time = %0t , data = %04b " , $time , data);
+      end
+ 
+      @(posedge clk);
+      #1;
+      $display("time =  %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+output:
+xmelab: *N,COVCGN: Coverage configuration file command "set_covergroup -new_instance_reporting" can be specified to improve the scoping and naming of covergroup instances. It may be noted that subsequent merging of a coverage database saved with this command and a coverage database saved without this command is not allowed.
+Loading snapshot worklib.tb:sv .................... Done
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 10 , data = 1001
+time = 20 , data = 1010
+time = 30 , data = 1011
+time =  36 , coverage = 100.00
+
+EXAMPLE 2:: since the legal bins are 2 one of them is not hitted i.e 1001 so thats why cocerage = 50%.
+
+module tb;
+ 
+  bit clk;
+  bit valid;
+  bit [3:0]data;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    cp : coverpoint data iff (valid) {
+ 
+      wildcard bins value_cov[] = { 4'b10??};
+      wildcard ignore_bins igg_bins  = {4'b1010,4'b1011};
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      data = 1000;
+      valid = 1;
+ 
+      repeat(3) begin
+        @(negedge clk);
+        case(data)
+          //4'b1000:data =4'b 1001;
+          4'b1001:data = 4'b1010;
+          4'b1010:data = 4'b1011;
+        endcase
+        $display("time = %0t , data = %04b " , $time , data);
+      end
+ 
+      @(posedge clk);
+      #1;
+      $display("time =  %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+OUTPUT:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+time = 10 , data = 1000
+time = 20 , data = 1000
+time = 30 , data = 1000
+time =  36 , coverage = 50.00
+Simulation complete via $finish(1) at time 36 NS + 0
+./testbench.sv:38       $finish;
+
+6. Final comparison: Illegal bins vs Ignore bins
+
+Property	                              illegal_bins	                         ignore_bins
+Purpose	Identify                              unwanted values	                        Exclude uninteresting values
+When hit	                            Simulator reports an illegal-bin violation	No illegal-bin violation
+Included in normal coverage denominator?	No	                                   No
+Increases normal coverage?	                No	                                   No
+Simulation necessarily terminates?	        No	                                   No
+
+
+In our examples, value_cov[] creates four wildcard bins, and the illegal_bins or ignore_bins declarations exclude two of those values from the normal coverage calculation. Thus, the denominator is two.
+
+Your four examples demonstrate:
+1. Illegal bins: both legal bins hit → 100%.
+2. Illegal bins: one legal bin hit → 50%.
+3. Ignore bins: both legal bins hit → 100%.
+4. Ignore bins: one legal bin hit → 50%.
+
+
+COVERAGE OPTIONS:
+
+AT_LEAST:
+
+module tb;
+ 
+  bit [6:0]addr;
+ 
+  bit valid;
+  bit clk;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+ 
+    option.at_least = 3;
+    cp : coverpoint addr iff (valid) {
+      bins low = {[0:63]};
+      bins high = {[64:127]};
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      valid = 0;
+ 
+      repeat(15) begin
+        @(negedge clk);
+        addr = $random;
+        valid = 1;
+        $display("time = %0t , addr = %0d " , $time , addr);
+      end
+ 
+      @(posedge clk);
+      #1;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+ 
+      $finish;
+    end
+endmodule
+ 
+output:
+
+time = 10 , addr = 36
+time = 20 , addr = 1
+time = 30 , addr = 9
+time = 40 , addr = 99
+time = 50 , addr = 13
+time = 60 , addr = 13
+time = 70 , addr = 101
+time = 80 , addr = 18
+time = 90 , addr = 1
+time = 100 , addr = 13
+time = 110 , addr = 118
+time = 120 , addr = 61
+time = 130 , addr = 109
+time = 140 , addr = 12
+time = 150 , addr = 121
+time = 156 , coverage = 100.00
+Simulation complete via $finish(1) at time 156 NS + 0
+./testbench.sv:37       $finish;
+
+AT_LEAST : ONLY ONE BIN HAS HITTED.
+
+module tb;
+ 
+  bit [6:0]addr;
+ 
+  bit valid;
+  bit clk;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+ 
+    option.at_least = 3;
+    cp : coverpoint addr iff (valid) {
+      bins low = {[0:63]};
+      bins high = {[64:127]};
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      valid = 0;
+ 
+      repeat(8) begin
+        @(negedge clk);
+        addr = $random;
+        valid = 1;
+        $display("time = %0t , addr = %0d " , $time , addr);
+      end
+ 
+      @(posedge clk);
+      #1;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+ 
+      $finish;
+    end
+endmodule
+ 
+output:
+time = 10 , addr = 36
+time = 20 , addr = 1
+time = 30 , addr = 9
+time = 40 , addr = 99
+time = 50 , addr = 13
+time = 60 , addr = 13
+time = 70 , addr = 101
+time = 80 , addr = 18
+time = 86 , coverage = 50.00
+Simulation complete via $finish(1) at time 86 NS + 0
+./testbench.sv:37       $finish;
+
+GOAL::
+
+module tb;
+ 
+  bit [3:0]a;
+ 
+  bit clk;
+  bit valid;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg @(posedge clk);
+    option.goal = 80;
+    cp : coverpoint a iff (valid) {
+      bins low[] = {[0:9]};
+    }
+  endgroup
+ 
+  cg cov = new();
+ 
+  initial
+    begin
+ 
+      valid = 0;
+ 
+      repeat(20) begin
+        @(negedge clk);
+        valid = 1;
+        a = $random;
+        $display("time = %0t , a = %0d " , $time , a);
+      end
+ 
+      @(posedge clk);
+      #1;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+    end
+endmodule
+
+OUTPUT:
+time = 10 , a = 4
+time = 20 , a = 1
+time = 30 , a = 9
+time = 40 , a = 3
+time = 50 , a = 13
+time = 60 , a = 13
+time = 70 , a = 5
+time = 80 , a = 2
+time = 90 , a = 1
+time = 100 , a = 13
+time = 110 , a = 6
+time = 120 , a = 13
+time = 130 , a = 13
+time = 140 , a = 12
+time = 150 , a = 9
+time = 160 , a = 6
+time = 170 , a = 5
+time = 180 , a = 10
+time = 190 , a = 5
+time = 200 , a = 7
+time = 206 , coverage = 80.00
+
+Understand the result:
+- Total bins = 10.
+- Hit bins = 8.
+- Actual coverage = 80%.
+- Goal = 80%.
+
+OPTION.WEIGHT: Controls how much a covergroup contributes to a combined coverage score.
+
+module tb;
+ 
+  bit [1:0]a;
+  bit [1:0]b;
+ 
+  bit clk;
+  bit valid;
+  bit valid_;
+ 
+  real cg1_coverage;
+  real cg2_coverage;
+ 
+  real overall_coverage;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg1 @(posedge clk);
+ 
+    option.weight = 5;
+    cp : coverpoint a iff (valid) {
+      bins low = {0};
+      bins high = {1};
+      bins default_ = default;
+    }
+  endgroup
+ 
+  covergroup cg2 @(posedge clk);
+    option.weight = 1;
+ 
+    cp1 : coverpoint b iff (valid_) {
+      bins low = {0};
+      bins high = {1};
+      bins default_ = default;
+    }
+  endgroup
+ 
+  cg1 cov1 = new();
+  cg2 cov2 = new();
+ 
+  initial
+    begin
+ 
+      a = 0;
+      b = 0;
+      valid = 0;
+      valid_ = 0;
+ 
+      repeat(8) begin
+        @(negedge clk);
+        valid = 1;
+        valid_ = 1;
+        a = $random;
+        b = $random;
+        $display("time = %0t , a = %0d , b = %0d " ,$time , a , b);
+      end
+ 
+      @(posedge clk);
+      #1;
+ 
+      cg1_coverage = cov1.get_inst_coverage();
+      cg2_coverage = cov2.get_inst_coverage();
+ 
+      overall_coverage  = ((cg1_coverage * 5.0) + (cg2_coverage * 1.0)) / 6.0;
+ 
+      $display("time = %0t , cg1_coverage = %0.2f " , $time , cg1_coverage);
+      $display("time = %0t , cg2_coverage = %0.2f " , $time , cg2_coverage);
+      $display("time = %0t , overall_coverage = %0.2f " , $time , overall_coverage);
+ 
+      $finish;
+    end
+endmodule
+ 
+ 
+OUTPUT:
+xcelium> run
+time = 10 , a = 0 , b = 1
+time = 20 , a = 1 , b = 3
+time = 30 , a = 1 , b = 1
+time = 40 , a = 1 , b = 2
+time = 50 , a = 1 , b = 1
+time = 60 , a = 2 , b = 1
+time = 70 , a = 1 , b = 0
+time = 80 , a = 1 , b = 2
+time = 86 , cg1_coverage = 100.00
+time = 86 , cg2_coverage = 100.00
+time = 86 , overall_coverage = 100.00
+
+(5*100)+(1*100)/6 = 600 --> CG1 CONTRIBUTES MORE COVERAGE PERCENTAGE IN THE COMBINED COVERAGE TOTAL.
+
+option.auto_bin_max::
+Purpose: Controls the maximum number of automatically created bins when you do not define bins manually.
+
+module tb;
+ 
+  bit [7:0]data;
+ 
+  bit clk;
+  bit valid;
+ 
+  always #5 clk = ~clk;
+ 
+  covergroup cg1 @(posedge clk);
+    option.auto_bin_max = 16;
+    cp : coverpoint data iff (valid) {
+    }
+  endgroup
+ 
+  cg1 cov = new();
+ 
+  initial
+    begin
+ 
+      valid = 0;
+ 
+      repeat(16) begin
+        @(negedge clk);
+        valid = 1;
+        data = $random;
+        $display("time = %0t , data =  %0d " , $time , data);
+      end
+ 
+      @(posedge clk);
+      #1;
+      $display("time = %0t , coverage = %0.2f " , $time , cov.get_inst_coverage());
+      $finish;
+ 
+    end
+endmodule
+ 
+ 
+output:
+xcelium> run
+time = 10 , data =  36
+time = 20 , data =  129
+time = 30 , data =  9
+time = 40 , data =  99
+time = 50 , data =  13
+time = 60 , data =  141
+time = 70 , data =  101
+time = 80 , data =  18
+time = 90 , data =  1
+time = 100 , data =  13
+time = 110 , data =  118
+time = 120 , data =  61
+time = 130 , data =  237
+time = 140 , data =  140
+time = 150 , data =  249
+time = 160 , data =  198
+time = 166 , coverage = 62.50
+
+5. option.per_instance
+Purpose: Retains and reports coverage separately for each instance of a covergroup.
+
+module tb;
+
+  bit [1:0] data0;
+  bit [1:0] data1;
+
+  covergroup cg;
+    option.per_instance = 1;
+
+    cp_data: coverpoint data0 {
+      bins zero = {0};
+      bins one  = {1};
+    }
+  endgroup
+
+  cg fifo0 = new();
+  cg fifo1 = new();
+
+  initial begin
+    // Exercise FIFO 0
+    data0 = 0; fifo0.sample();
+    data0 = 1; fifo0.sample();
+
+    // Exercise FIFO 1
+    data0 = 0; fifo1.sample();
+
+    $display("FIFO0 Coverage = %0.2f%%",
+             fifo0.get_inst_coverage());
+
+    $display("FIFO1 Coverage = %0.2f%%",
+             fifo1.get_inst_coverage());
+
+    $finish;
+  end
+
+endmodule
+
+output:
+Loading sv_std.std
+# Loading work.tb(fast)
+#
+# run -all
+# FIFO0 Coverage = 100.00%
+# FIFO1 Coverage = 50.00%
+# ** Note: $finish    : testbench.sv(32)
+#    Time: 0 ns  Iteration: 0  Instance: /tb
+# End time: 08:16:08 on Dec 06,2026, Elapsed time: 0:00:01
+# Errors: 0, Warnings: 0
+End time: 08:16:08 on Dec 06,2026, Elapsed time: 0:00:02
+*** Summary *********************************************
+    qrun: Errors:   0, Warnings:   0
+    vlog: Errors:   0, Warnings:   0
+    vopt: Errors:   0, Warnings:   1
+    vsim: Errors:   0, Warnings:   0
+  Totals: Errors:   0, Warnings:   1
+Done
+
+option.comment::
+module tb;
+
+  bit [1:0] mode;
+
+  covergroup cg;
+    option.comment = "Coverage for operating modes";
+
+    cp_mode: coverpoint mode {
+      bins idle = {0};
+      bins run  = {1};
+      bins stop = {2};
+    }
+  endgroup
+
+  cg cov = new();
+
+  initial begin
+    mode = 0; cov.sample();
+    mode = 1; cov.sample();
+
+    $display("Coverage = %0.2f%%", cov.get_inst_coverage());
+
+    $finish;
+  end
+
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+Coverage = 66.67%
+Simulation complete via $finish(1) at time 0 FS + 0
+./testbench.sv:23     $finish;
+xcelium> exit
+xmsim: *N,COVCGN: Coverage configuration file command "set_covergroup -new_instance_reporting" can be specified to improve the scoping and naming of covergroup instances. It may be noted that subsequent merging of a coverage database saved with this command and a coverage database saved without this command is not allowed.
+xmsim: *W,CGPIZE: Instance coverage for covergroup instance "cov" will not be dumped to database as per_instance option value is set to 0:./testbench.sv, 15.
+
+coverage setup:
+
+It does not print anything in the simulation console.
+Where can you see this comment?
+You can see it in the coverage report or coverage database viewer, provided the simulator and report format support displaying covergroup comments.
+
+
+COVERAGE_METHODS:
+
+GET_COVERAGE()
+GET_INST_COVERAGE()
+
+
+module tb;
+
+  bit [1:0] mode;
+
+  covergroup cg;
+    option.per_instance = 1;
+
+    cp_mode: coverpoint mode {
+      bins idle = {0};
+      bins run  = {1};
+      bins stop = {2};
+    }
+  endgroup
+
+  cg cov1 = new();
+  cg cov2 = new();
+
+  initial begin
+
+    // Sampling instance 1
+    mode = 0; cov1.sample();
+    mode = 1; cov1.sample();
+
+    // Sampling instance 2
+    mode = 0; cov2.sample();
+
+    $display("Whole covergroup coverage = %0.2f%%",
+              cg::get_coverage());
+
+    $display("cov1 instance coverage = %0.2f%%",
+              cov1.get_inst_coverage());
+
+    $display("cov2 instance coverage = %0.2f%%",
+              cov2.get_inst_coverage());
+
+  end
+
+endmodule
+
+output:
+xcelium> source /xcelium25.03/tools/xcelium/files/xmsimrc
+xcelium> run
+Whole covergroup coverage = 66.67%
+cov1 instance coverage = 66.67%
+cov2 instance coverage = 33.33%
+xmsim: *W,RNQUIE: Simulation is complete.
